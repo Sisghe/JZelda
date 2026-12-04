@@ -1,0 +1,1458 @@
+@startuml
+hide empty members
+skinparam classAttributeIconSize 0
+class "JZelda" as JZelda {
+  - JZelda()
+  + main(args : String[]) : void
+}
+class "jzelda.app.GameLauncher" as jzelda_app_GameLauncher {
+  + start() : void
+}
+class "jzelda.audio.AudioManager" as jzelda_audio_AudioManager {
+  - INSTANCE : AudioManager
+  - lastPlayed : Map<String, Long>
+  - VOLUME : float
+  - AudioManager()
+  + getInstance() : AudioManager
+  + play(filename : String) : void
+  + playEffect(effectName : String) : void
+  - playClip(audioIn : AudioInputStream) : void
+  - applyVolume(clip : Clip) : void
+}
+class "jzelda.controller.GameController" as jzelda_controller_GameController {
+  - model : GameModel
+  - view : GameView
+  - pressedKeys : Set<Integer>
+  - timer : Timer
+  - lastTick : long
+  + GameController(model : GameModel, view : GameView)
+  + start() : void
+  + stop() : void
+  + actionPerformed(event : ActionEvent) : void
+  - issueMovementCommand() : void
+  + keyPressed(event : KeyEvent) : void
+  - commandForKey(code : int) : InputCommand
+  + keyReleased(event : KeyEvent) : void
+  + keyTyped(event : KeyEvent) : void
+}
+class "jzelda.controller.commands.AttackCommand" as jzelda_controller_commands_AttackCommand {
+  + execute(model : GameModel) : void
+  + getName() : String
+}
+class "jzelda.controller.commands.BackCommand" as jzelda_controller_commands_BackCommand {
+  + execute(model : GameModel) : void
+  + getName() : String
+}
+class "jzelda.controller.commands.ConfirmCommand" as jzelda_controller_commands_ConfirmCommand {
+  + execute(model : GameModel) : void
+  + getName() : String
+}
+interface "jzelda.controller.commands.InputCommand" as jzelda_controller_commands_InputCommand {
+  + execute(model : GameModel) : void
+  + getName() : String
+}
+class "jzelda.controller.commands.InteractCommand" as jzelda_controller_commands_InteractCommand {
+  + execute(model : GameModel) : void
+  + getName() : String
+}
+class "jzelda.controller.commands.MoveCommand" as jzelda_controller_commands_MoveCommand {
+  - direction : Direction
+  + MoveCommand(direction : Direction)
+  + execute(model : GameModel) : void
+  + getName() : String
+}
+class "jzelda.controller.commands.NavigateMenuCommand" as jzelda_controller_commands_NavigateMenuCommand {
+  - delta : int
+  + NavigateMenuCommand(delta : int)
+  + execute(model : GameModel) : void
+  + getName() : String
+}
+class "jzelda.controller.commands.PauseCommand" as jzelda_controller_commands_PauseCommand {
+  + execute(model : GameModel) : void
+  + getName() : String
+}
+class "jzelda.controller.commands.ToggleMinimapCommand" as jzelda_controller_commands_ToggleMinimapCommand {
+  + execute(model : GameModel) : void
+  + getName() : String
+}
+enum "jzelda.entities.Direction" as jzelda_entities_Direction {
+  + UP : Direction
+  + DOWN : Direction
+  + LEFT : Direction
+  + RIGHT : Direction
+  + NONE : Direction
+  - dx : int
+  - dy : int
+  - Direction(dx : int, dy : int)
+  + dx() : int
+  + dy() : int
+  + opposite() : Direction
+}
+abstract class "jzelda.entities.Enemy" as jzelda_entities_Enemy {
+  - behavior : EnemyBehavior
+  - contactDamage : int
+  - frameClockMs : long
+  - direction : Direction
+  - moving : boolean
+  - attacking : boolean
+  - attackClockMs : long
+  - attackDamageApplied : boolean
+  - attackCooldownMs : long
+  + ATTACK_FRAME_COUNT : int
+  + ATTACK_FRAME_DURATION_MS : long
+  + ATTACK_COOLDOWN_MS : long
+  + ATTACK_IMPACT_FRAME : int
+  # Enemy(x : double, y : double, health : int, spriteKey : String, behavior : EnemyBehavior)
+  + update(model : GameModel, deltaMs : long) : void
+  + getContactDamage() : int
+  + setContactDamage(contactDamage : int) : void
+  + getAnimationFrame() : int
+  + getDirection() : Direction
+  + setDirection(direction : Direction) : void
+  + isMoving() : boolean
+  + setMoving(moving : boolean) : void
+  + isTargetable() : boolean
+  + blocksMovement() : boolean
+  + isAttacking() : boolean
+  + isAttackDamageApplied() : boolean
+  + startAttack() : void
+  + getAttackFrame() : int
+  + getAttackCooldownMs() : long
+  + restorePersistentState(x : double, y : double, health : int, restoredDirection : Direction) : void
+  + getMeleeAttackBounds() : Rectangle2D.Double
+  + applyMeleeDamageIfNeeded(model : GameModel) : boolean
+}
+abstract class "jzelda.entities.Entity" as jzelda_entities_Entity {
+  - x : double
+  - y : double
+  - width : int
+  - height : int
+  - health : int
+  - alive : boolean
+  - spriteKey : String
+  # Entity(x : double, y : double, width : int, height : int, health : int, spriteKey : String)
+  + getX() : double
+  + getY() : double
+  + setPosition(x : double, y : double) : void
+  + translate(dx : double, dy : double) : void
+  + getWidth() : int
+  + getHeight() : int
+  + getHealth() : int
+  + setHealth(health : int) : void
+  + damage(amount : int) : void
+  + heal(amount : int) : void
+  + isAlive() : boolean
+  + setAlive(alive : boolean) : void
+  + getSpriteKey() : String
+  + setSpriteKey(spriteKey : String) : void
+  + getBounds() : Rectangle2D.Double
+  + getCollisionBounds() : Rectangle2D.Double
+  + getCollisionBounds(candidateX : double, candidateY : double) : Rectangle2D.Double
+}
+class "jzelda.entities.EntityFactory" as jzelda_entities_EntityFactory {
+  + createEnemy(code : char, x : double, y : double) : Enemy
+}
+class "jzelda.entities.FireballProjectile" as jzelda_entities_FireballProjectile {
+  - TRAVEL_LIFETIME_MS : long
+  - TRAVEL_FRAME_DURATION_MS : long
+  - IMPACT_FRAME_DURATION_MS : long
+  - IMPACT_FRAME_COUNT : int
+  - travelLifeMs : long
+  - animationClockMs : long
+  - impactClockMs : long
+  - impacting : boolean
+  - ignitionPending : boolean
+  - previousX : double
+  - previousY : double
+  - targetX : double
+  - targetY : double
+  + FireballProjectile(x : double, y : double, targetX : double, targetY : double)
+  + update(deltaMs : long) : void
+  + startImpact() : void
+  + isImpacting() : boolean
+  + getTravelFrame() : int
+  + getImpactFrame() : int
+  + getPreviousX() : double
+  + getPreviousY() : double
+  + consumeIgnitionRequest() : boolean
+  + getTravelAngleRadians() : double
+  - velocityX(x : double, y : double, targetX : double, targetY : double) : double
+  - velocityY(x : double, y : double, targetX : double, targetY : double) : double
+}
+class "jzelda.entities.MageEnemy" as jzelda_entities_MageEnemy {
+  + ATTACK_DURATION_MS : long
+  + TELEPORT_PHASE_DURATION_MS : long
+  - visualState : VisualState
+  - visualClockMs : long
+  - fireballReleased : boolean
+  + MageEnemy(x : double, y : double)
+  + getVisualState() : VisualState
+  + getVisualClockMs() : long
+  + advanceVisualClock(deltaMs : long) : void
+  + beginRangedAttack(direction : Direction) : void
+  + shouldReleaseFireball() : boolean
+  + markFireballReleased() : void
+  + beginTeleportOut() : void
+  + beginTeleportIn() : void
+  + finishSpecialAnimation() : void
+  + getRangedAttackFrame() : int
+  + getTeleportFrame() : int
+  + isTargetable() : boolean
+  + blocksMovement() : boolean
+}
+enum "jzelda.entities.MageEnemy.VisualState" as jzelda_entities_MageEnemy_VisualState {
+  + NORMAL : VisualState
+  + ATTACK : VisualState
+  + TELEPORT_OUT : VisualState
+  + TELEPORT_IN : VisualState
+}
+class "jzelda.entities.Player" as jzelda_entities_Player {
+  - BASE_SPEED : int
+  - UNARMED_ATTACK_REACH : int
+  - SWORD_ATTACK_REACH : int
+  - UNARMED_ATTACK_DAMAGE : int
+  - SWORD_ATTACK_DAMAGE : int
+  - maxHealth : int
+  - lives : int
+  - rupees : int
+  - direction : Direction
+  - swordEquipped : boolean
+  - attackCooldownMs : long
+  - invulnerableMs : long
+  - shieldBlocksRemaining : int
+  - speedBoostMs : long
+  - frameClockMs : long
+  - inventory : Map<String, Integer>
+  - COLLISION_LEFT_INSET : int
+  - COLLISION_RIGHT_INSET : int
+  - COLLISION_TOP_INSET : int
+  - COLLISION_BOTTOM_INSET : int
+  + Player(x : double, y : double)
+  + updateTimers(deltaMs : long) : void
+  + heal(amount : int) : void
+  + restoreFullHealth() : void
+  + getMaxHealth() : int
+  + increaseMaxHealth(amount : int) : void
+  + getLives() : int
+  + loseLife() : void
+  + getRupees() : int
+  + addRupees(amount : int) : void
+  + spendRupees(amount : int) : boolean
+  + getDirection() : Direction
+  + setDirection(direction : Direction) : void
+  + getInteractionBounds() : Rectangle2D.Double
+  + getSpeed() : int
+  + canAttack() : boolean
+  + resetAttackCooldown() : void
+  + isInvulnerable() : boolean
+  + grantInvulnerability(durationMs : long) : void
+  + hasShield() : boolean
+  + equipShield() : void
+  + parryHit(sourceDirection : Direction) : boolean
+  + activateSpeedBoost(durationMs : long) : void
+  + equipSword() : void
+  + hasSwordEquipped() : boolean
+  + getAttackDamage() : int
+  + addInventory(key : String, amount : int) : void
+  + consumeInventory(key : String, amount : int) : boolean
+  + getInventory() : Map<String, Integer>
+  + getShieldBlocksRemaining() : int
+  + getSpeedBoostMs() : long
+  + getInvulnerableMs() : long
+  + getAttackCooldownMs() : long
+  + getFrameClockMs() : long
+  + restorePersistentState(health : int, restoredMaxHealth : int, restoredLives : int, restoredRupees : int, restoredDirection : Direction, restoredSwordEquipped : boolean, restoredShieldBlocks : int, restoredSpeedBoostMs : long, restoredInvulnerableMs : long, restoredAttackCooldownMs : long, restoredFrameClockMs : long, restoredInventory : Map<String, Integer>) : void
+  + getAnimationFrame() : int
+  + getCollisionBounds() : Rectangle2D.Double
+  + getAttackBounds() : Rectangle2D.Double
+  - forwardBounds(reach : int) : Rectangle2D.Double
+}
+class "jzelda.entities.Projectile" as jzelda_entities_Projectile {
+  - dx : double
+  - dy : double
+  - damage : int
+  - lifeMs : long
+  + Projectile(x : double, y : double, dx : double, dy : double, damage : int)
+  + update(deltaMs : long) : void
+  + getDamage() : int
+  + getVelocityX() : double
+  + getVelocityY() : double
+}
+class "jzelda.entities.ReaperEnemy" as jzelda_entities_ReaperEnemy {
+  + ReaperEnemy(x : double, y : double)
+}
+interface "jzelda.entities.behaviors.EnemyBehavior" as jzelda_entities_behaviors_EnemyBehavior {
+  + update(enemy : Enemy, model : GameModel, deltaMs : long) : void
+  + getName() : String
+}
+class "jzelda.entities.behaviors.MageRangedBehavior" as jzelda_entities_behaviors_MageRangedBehavior {
+  - WALK_SPEED : double
+  - MIN_DISTANCE : double
+  - MAX_DISTANCE : double
+  - TELEPORT_INTERVAL_MS : long
+  - SHOT_INTERVAL_MS : long
+  - random : Random
+  - movementDecisionMs : long
+  - shotClockMs : long
+  - teleportClockMs : long
+  - movementDirection : Direction
+  - teleportTargetX : double
+  - teleportTargetY : double
+  + update(enemy : Enemy, model : GameModel, deltaMs : long) : void
+  - chooseMovementDirection(deltaX : double, deltaY : double, distance : double) : Direction
+  - moveMage(mage : MageEnemy, model : GameModel) : void
+  - perpendicularDirection(blocked : Direction) : Direction
+  - releaseFireball(mage : MageEnemy, model : GameModel) : void
+  - chooseOppositeTeleportTarget(mage : MageEnemy, player : Player, model : GameModel) : boolean
+  - cardinalDirection(deltaX : double, deltaY : double) : Direction
+  + getName() : String
+}
+class "jzelda.entities.behaviors.ReaperBehavior" as jzelda_entities_behaviors_ReaperBehavior {
+  - SPEED : double
+  - ROAM_RANGE : int
+  - CHASE_RANGE_X : int
+  - CHASE_RANGE_Y : int
+  - spawnX : double
+  - initialized : boolean
+  - roamDirection : Direction
+  - detourDirection : Direction
+  - detourMs : long
+  + update(enemy : Enemy, model : GameModel, deltaMs : long) : void
+  - roam(enemy : Enemy, model : GameModel) : void
+  - move(enemy : Enemy, model : GameModel, direction : Direction) : boolean
+  - nextDirection(direction : Direction) : Direction
+  - meleeDirection(enemy : Enemy, player : Player) : Direction
+  + getName() : String
+}
+class "jzelda.items.HealingItem" as jzelda_items_HealingItem {
+  + HealingItem()
+  + apply(model : GameModel) : void
+}
+abstract class "jzelda.items.Item" as jzelda_items_Item {
+  - id : String
+  - name : String
+  - spriteKey : String
+  # Item(id : String, name : String, spriteKey : String)
+  + apply(model : GameModel) : void
+  + getId() : String
+  + getName() : String
+  + getSpriteKey() : String
+}
+class "jzelda.items.ItemFactory" as jzelda_items_ItemFactory {
+  + createItem(code : char) : Item
+  + createById(id : String) : Item
+}
+class "jzelda.items.KeyItem" as jzelda_items_KeyItem {
+  + KeyItem()
+  + apply(model : GameModel) : void
+}
+class "jzelda.items.LifeUpItem" as jzelda_items_LifeUpItem {
+  + LifeUpItem()
+  + apply(model : GameModel) : void
+}
+class "jzelda.items.ShieldItem" as jzelda_items_ShieldItem {
+  + ShieldItem()
+  + apply(model : GameModel) : void
+}
+class "jzelda.items.SpeedBoostItem" as jzelda_items_SpeedBoostItem {
+  + SpeedBoostItem()
+  + apply(model : GameModel) : void
+}
+class "jzelda.items.SwordItem" as jzelda_items_SwordItem {
+  + SwordItem()
+  + apply(model : GameModel) : void
+}
+enum "jzelda.levels.DoorVisualState" as jzelda_levels_DoorVisualState {
+  + CLOSED : DoorVisualState
+  + OPENING : DoorVisualState
+  + OPEN : DoorVisualState
+}
+class "jzelda.levels.DungeonLayout" as jzelda_levels_DungeonLayout {
+  - GRID_PREFIX : String
+  - dungeonId : String
+  - roomIds : String[][]
+  - rows : int
+  - columns : int
+  - startRow : int
+  - startColumn : int
+  - currentRow : int
+  - currentColumn : int
+  - roomPositions : Map<String, RoomPosition>
+  - DungeonLayout(dungeonId : String, roomIds : String[][], rows : int, cols : int, startRow : int, startCol : int)
+  + of(dungeonId : String, roomIds : String[][], rows : int, columns : int, startRow : int, startColumn : int) : DungeonLayout
+  - buildRoomPositions(matrix : String[][]) : Map<String, RoomPosition>
+  + getDungeonId() : String
+  + getRows() : int
+  + getColumns() : int
+  + getCurrentRow() : int
+  + getCurrentColumn() : int
+  + getStartRow() : int
+  + getStartColumn() : int
+  + getCurrentRoomId() : String
+  + reset() : void
+  + hasRoom(row : int, column : int) : boolean
+  + getRoomId(row : int, column : int) : Optional<String>
+  + getAdjacentRoom(direction : Direction) : Optional<String>
+  + getAdjacentRoom(row : int, column : int, direction : Direction) : Optional<String>
+  + findRoom(roomId : String) : Optional<RoomPosition>
+  - isInsideBounds(row : int, column : int) : boolean
+  - deltaRow(direction : Direction) : int
+  - deltaColumn(direction : Direction) : int
+  + parseCellCoordinates(propertyName : String) : String[]
+  + declaredRooms() : java.util.Set<String>
+  + moveTo(roomId : String) : boolean
+}
+class "jzelda.levels.DungeonProgress" as jzelda_levels_DungeonProgress {
+  - openedDoorIds : Set<String>
+  - visitedRooms : Set<String>
+  - roomSpriteStates : Map<String, String>
+  + isDoorOpen(doorStateId : String) : boolean
+  + openDoor(doorStateId : String) : void
+  + reset() : void
+  + visitRoom(roomId : String) : void
+  + isRoomVisited(roomId : String) : boolean
+  + getVisitedRooms() : Set<String>
+  + getRoomSpriteState(roomId : String) : String
+  + openDoorForRooms(currentRoomId : String, currentDirection : Direction, destinationRoomId : String, destinationDirection : Direction) : void
+  + openRoomDoor(roomId : String, direction : Direction) : void
+  + getOpenedDoorIds() : Set<String>
+  + restore(restoredDoors : Set<String>, restoredVisited : Set<String>) : void
+}
+class "jzelda.levels.DungeonValidator" as jzelda_levels_DungeonValidator {
+  - REQUIRED_GRID_ROWS : int
+  - REQUIRED_GRID_COLUMNS : int
+  - REQUIRED_ROOM_COUNT : int
+  - REQUIRED_EMPTY_CELL_COUNT : int
+  - resources : ResourceManager
+  - levelFactory : LevelFactory
+  ~ DungeonValidator(resources : ResourceManager, levelFactory : LevelFactory)
+  ~ validate(layout : DungeonLayout) : void
+  - validateGrid(layout : DungeonLayout) : void
+  - validateRoomTopologyAndExits(layout : DungeonLayout, roomId : String, sourceRow : int, sourceColumn : int) : void
+  - validateMapDimensions(roomId : String, lines : List<String>) : void
+  - validateLockedDoor(lines : List<String>, location : String, values : Map<String, String>, roomId : String) : void
+  - validateRoomTarget(layout : DungeonLayout, roomId : String, exitId : String, sourceRow : int, sourceColumn : int, direction : Direction, type : ExitType, target : String, targetExit : String) : void
+  - validateReciprocalRoomExits(layout : DungeonLayout) : void
+  - findReciprocalExit(layout : DungeonLayout, sourceRoomId : String, sourceExit : LevelExit, targetRoomId : String, targetLevel : Level) : LevelExit
+  - validateReciprocalDoorState(sourceRoomId : String, targetRoomId : String, sourceExit : LevelExit, reciprocalExit : LevelExit) : void
+  - resolveTargetRoomId(layout : DungeonLayout, exit : LevelExit, sourceRoomId : String) : String
+  - collectExitCoordinates(lines : List<String>) : List<String>
+  - countLogicalExitGroups(mapExits : List<String>) : int
+  - clusterAdjacentLocations(locations : List<String>) : List<List<String>>
+  - isAdjacentToAny(group : List<String>, candidate : String) : boolean
+  - adjacentCoordinates(left : String, right : String) : boolean
+  - markerAt(lines : List<String>, location : String) : char
+  - findConfiguredKeyForLocation(location : String, mapExits : List<String>, groupedProperties : Map<String, Map<String, String>>) : String
+}
+class "jzelda.levels.ExitPropertiesParser" as jzelda_levels_ExitPropertiesParser {
+  - EXIT_PREFIX : String
+  - ExitPropertiesParser()
+  ~ groupByLocation(properties : Properties) : Map<String, Map<String, String>>
+  ~ required(values : Map<String, String>, location : String, context : String, property : String) : String
+  ~ valueOrDefault(values : Map<String, String>, property : String, defaultValue : String) : String
+  ~ parseDirection(context : String, rawValue : String) : Direction
+  ~ parseExitType(context : String, rawValue : String) : ExitType
+  - parseCoordinate(value : String, sourceKey : String, label : String) : int
+  - locationKey(row : int, column : int) : String
+}
+enum "jzelda.levels.ExitType" as jzelda_levels_ExitType {
+  + ROOM : ExitType
+}
+class "jzelda.levels.FireHazard" as jzelda_levels_FireHazard {
+  + DURATION_MS : long
+  - FRAME_DURATION_MS : long
+  - tileRow : int
+  - tileColumn : int
+  - remainingMs : long
+  - animationClockMs : long
+  + FireHazard(tileRow : int, tileColumn : int)
+  + update(deltaMs : long) : void
+  + refresh() : void
+  + isAlive() : boolean
+  + getFrame() : int
+  + getTileRow() : int
+  + getTileColumn() : int
+  + getX() : double
+  + getY() : double
+  + getBounds() : Rectangle2D.Double
+}
+class "jzelda.levels.ItemDrop" as jzelda_levels_ItemDrop {
+  - item : Item
+  - x : double
+  - y : double
+  - collected : boolean
+  + ItemDrop(item : Item, x : double, y : double)
+  + getItem() : Item
+  + getX() : double
+  + getY() : double
+  + getBounds() : Rectangle2D.Double
+  + isCollected() : boolean
+  + collect() : void
+}
+class "jzelda.levels.Level" as jzelda_levels_Level {
+  - id : int
+  - name : String
+  - tiles : TileType[][]
+  - enemies : List<Enemy>
+  - itemDrops : List<ItemDrop>
+  - rupees : List<RupeePickup>
+  - roomObjects : List<RoomObject>
+  - projectiles : List<Projectile>
+  - fireHazards : List<FireHazard>
+  - startX : double
+  - startY : double
+  - exits : List<LevelExit>
+  - completed : boolean
+  + Level(id : int, name : String, tiles : TileType[][], enemies : List<Enemy>, itemDrops : List<ItemDrop>, rupees : List<RupeePickup>, roomObjects : List<RoomObject>, startX : double, startY : double, exits : List<LevelExit>)
+  + getName() : String
+  + getTile(col : int, row : int) : TileType
+  + isBlocked(rectangle : Rectangle2D) : boolean
+  + applyDungeonProgress(progress : DungeonProgress) : void
+  + getEnemies() : List<Enemy>
+  + activeEnemies() : Stream<Enemy>
+  + countActiveEnemies() : long
+  + getItemDrops() : List<ItemDrop>
+  + activeItemDrops() : Stream<ItemDrop>
+  + getRupees() : List<RupeePickup>
+  + activeRupees() : Stream<RupeePickup>
+  + getRoomObjects() : List<RoomObject>
+  + getRoomObjects(type : RoomObject.Type) : List<RoomObject>
+  + getProjectiles() : List<Projectile>
+  + addProjectile(projectile : Projectile) : void
+  + removeInactiveProjectiles() : void
+  + getFireHazards() : List<FireHazard>
+  + igniteTile(row : int, column : int) : void
+  + removeInactiveFireHazards() : void
+  + getStartX() : double
+  + getStartY() : double
+  + getExits() : List<LevelExit>
+  + findExitById(id : String) : Optional<LevelExit>
+  + getLevelId() : String
+  + isCompleted() : boolean
+  + markCompleted() : void
+  + restoreCompleted(restoredCompleted : boolean) : void
+  + clearTransientCombatObjects() : void
+}
+class "jzelda.levels.LevelExit" as jzelda_levels_LevelExit {
+  - id : String
+  - bounds : Rectangle2D.Double
+  - direction : Direction
+  - targetLevelId : String
+  - targetExitId : String
+  - type : ExitType
+  - requiresKey : boolean
+  - requiresEnemiesDefeated : boolean
+  - initiallyLocked : boolean
+  - doorStateId : String
+  - visualId : String
+  - mapRow : int
+  - mapColumn : int
+  + LevelExit(id : String, bounds : Rectangle2D.Double, direction : Direction, targetLevelId : String, targetExitId : String, type : ExitType, requiresKey : boolean, requiresEnemiesDefeated : boolean, initiallyLocked : boolean, doorStateId : String, visualId : String, mapRow : int, mapColumn : int)
+  + getId() : String
+  + getBounds() : Rectangle2D.Double
+  + getDirection() : Direction
+  + getTargetLevelId() : String
+  + getTargetExitId() : String
+  + getType() : ExitType
+  + isRequiresKey() : boolean
+  + isRequiresEnemiesDefeated() : boolean
+  + isInitiallyLocked() : boolean
+  + getDoorStateId() : String
+  + getVisualId() : String
+  + getMapRow() : int
+  + getMapColumn() : int
+}
+class "jzelda.levels.LevelFactory" as jzelda_levels_LevelFactory {
+  - resources : ResourceManager
+  - entityFactory : EntityFactory
+  - itemFactory : ItemFactory
+  - ENTITY_OFFSET : int
+  - ITEM_DROP_OFFSET : int
+  + LevelFactory(resources : ResourceManager)
+  ~ getResources() : ResourceManager
+  + createLevel(roomId : String) : Level
+  - validate(lines : List<String>, filename : String) : void
+  - buildConfiguredExits(filename : String, mapExits : List<ExitMarker>, roomId : String) : List<LevelExit>
+  - findConfiguredKeyForGroup(group : List<ExitMarker>, grouped : Map<String, Map<String, String>>) : String
+  - clusterAdjacentExitMarkers(mapExits : List<ExitMarker>) : List<List<ExitMarker>>
+  - isAdjacentToAny(group : List<ExitMarker>, candidate : ExitMarker) : boolean
+  - sameExitLine(left : ExitMarker, right : ExitMarker) : boolean
+  - unionBounds(markers : List<ExitMarker>) : Rectangle2D.Double
+  - isBlank(value : String) : boolean
+  - defaultVisualId(direction : Direction) : String
+}
+class "jzelda.levels.LevelFactory.ExitMarker" as jzelda_levels_LevelFactory_ExitMarker {
+  - row : int
+  - col : int
+  - bounds : Rectangle2D.Double
+  - initiallyLocked : boolean
+  - ExitMarker(row : int, col : int, bounds : Rectangle2D.Double, initiallyLocked : boolean)
+}
+class "jzelda.levels.LevelManager" as jzelda_levels_LevelManager {
+  - REQUIRED_GRID_ROWS : int
+  - REQUIRED_GRID_COLUMNS : int
+  - levelFactory : LevelFactory
+  - resources : ResourceManager
+  - roomCache : Map<String, Level>
+  - dungeonProgress : DungeonProgress
+  - currentDungeonLayout : DungeonLayout
+  - currentRoomId : String
+  + LevelManager(levelFactory : LevelFactory)
+  + reloadCampaign() : void
+  + getLevelById(roomId : String) : Level
+  + getCurrentLevel() : Level
+  + getCurrentDungeonLayout() : DungeonLayout
+  + getDungeonProgress() : DungeonProgress
+  + synchronizeRoomConnection(sourceRoomId : String, sourceLevel : Level, sourceExit : LevelExit, targetRoomId : String, targetLevel : Level, targetExit : LevelExit) : void
+  + getVisitedRoomsCount() : int
+  + getCurrentRoomId() : String
+  + findRoomPosition(roomId : String) : Optional<RoomPosition>
+  + getDeclaredRooms() : Set<String>
+  + getDungeonRooms() : List<Level>
+  + countDungeonEnemies() : int
+  + countActiveDungeonEnemies() : long
+  + areAllDungeonEnemiesDefeated() : boolean
+  + markDungeonCompleted() : void
+  + getRoomNeighbors(roomId : String) : Set<String>
+  + getRevealedRooms() : Set<String>
+  + resolveAdjacentRoom(direction : Direction) : Optional<String>
+  + setCurrentRoom(roomId : String) : boolean
+  + restoreDungeonProgress(openedDoors : Set<String>, visitedRooms : Set<String>, restoredCurrentRoomId : String) : void
+  - loadDungeonLayout() : DungeonLayout
+  - parseRequiredInt(properties : Properties, key : String, context : String) : int
+  - parseInt(raw : String, context : String) : int
+  - validateRoomFileExists(roomId : String) : void
+  - applyDungeonProgress(room : Level) : Level
+}
+class "jzelda.levels.RoomObject" as jzelda_levels_RoomObject {
+  - type : Type
+  - x : double
+  - y : double
+  + RoomObject(type : Type, row : int, column : int)
+  + getType() : Type
+  + getX() : double
+  + getY() : double
+  + getShopItemBounds() : Rectangle2D.Double
+}
+enum "jzelda.levels.RoomObject.Type" as jzelda_levels_RoomObject_Type {
+  + SHOP_NPC : Type
+  + ETERNAL_FIRE : Type
+  + SHOP_PRICE_SLOT : Type
+}
+class "jzelda.levels.RoomPosition" as jzelda_levels_RoomPosition {
+  - row : int
+  - column : int
+  + RoomPosition(row : int, column : int)
+  + row() : int
+  + column() : int
+  + toString() : String
+}
+class "jzelda.levels.RoomSpriteResolver" as jzelda_levels_RoomSpriteResolver {
+  - CANONICAL_ORDER : Direction[]
+  - RoomSpriteResolver()
+  + resolveSpriteAfterOpeningDoor(currentSpriteName : String, newlyOpenedDirection : Direction) : String
+  + extractOpenDirections(spriteName : String) : EnumSet<Direction>
+  - extractOpenDirections(normalized : String, suffixIndex : int) : EnumSet<Direction>
+  + buildSpriteName(baseRoomId : String, openDirections : Set<Direction>) : String
+  - parseDirection(token : String) : Direction
+}
+class "jzelda.levels.RupeePickup" as jzelda_levels_RupeePickup {
+  - x : double
+  - y : double
+  - value : int
+  - collected : boolean
+  + RupeePickup(x : double, y : double, value : int)
+  + getX() : double
+  + getY() : double
+  + getValue() : int
+  + getBounds() : Rectangle2D.Double
+  + isCollected() : boolean
+  + collect() : void
+}
+enum "jzelda.levels.TileType" as jzelda_levels_TileType {
+  + FLOOR : TileType
+  + WALL : TileType
+  + DOOR_LOCKED : TileType
+  + EXIT : TileType
+  - blocked : boolean
+  - TileType(blocked : boolean)
+  + isBlocked() : boolean
+}
+abstract class "jzelda.model.AbstractObservableModel" as jzelda_model_AbstractObservableModel {
+  - observers : List<ModelObserver>
+  + addObserver(observer : ModelObserver) : void
+  + removeObserver(observer : ModelObserver) : void
+  + notifyObservers(type : String, message : String) : void
+}
+class "jzelda.model.GameConfig" as jzelda_model_GameConfig {
+  + TILE_SIZE : int
+  + MAP_COLUMNS : int
+  + MAP_ROWS : int
+  + ROOM_WIDTH : int
+  + ROOM_HEIGHT : int
+  + HUD_HEIGHT : int
+  + PLAY_WIDTH : int
+  + PLAY_HEIGHT : int
+  + ROOM_OFFSET_X : int
+  + ROOM_OFFSET_Y : int
+  + WINDOW_WIDTH : int
+  + WINDOW_HEIGHT : int
+  + ROOM_MAX_X : int
+  + ROOM_MAX_Y : int
+  + FRAME_DELAY_MS : int
+  + STARTING_LIVES : int
+  - GameConfig()
+  + toPlayX(tileColumn : int) : int
+  + toPlayY(tileRow : int) : int
+  + toTileColumn(playX : double) : int
+  + toTileRow(playY : double) : int
+  + isInsideRoom(rectangle : Rectangle2D) : boolean
+}
+class "jzelda.model.GameModel" as jzelda_model_GameModel {
+  - services : GameServices
+  - states : Map<String, GameState>
+  - levelManager : LevelManager
+  - roomShop : RoomShop
+  - effects : List<VisualEffect>
+  - currentState : GameState
+  - player : Player
+  - score : int
+  - runElapsedMs : long
+  - finalTimeBonus : int
+  - menuIndex : int
+  - menuOptions : List<String>
+  - savedGames : List<RunSave>
+  - runAvatar : String
+  - message : String
+  - bottomMessage : String
+  - bottomMessageMs : long
+  - exitRequested : boolean
+  - minimapVisible : boolean
+  - runFinished : boolean
+  - exitTransitionLocked : boolean
+  - titleClockMs : long
+  - attackFlashMs : long
+  - attackAnimationDurationMs : long
+  - attackDirection : Direction
+  - UNARMED_ATTACK_VISUAL_DURATION_MS : long
+  - lastAttackBounds : Rectangle2D.Double
+  - pendingDoorRoomId : String
+  - pendingDoorExitId : String
+  - pendingDoorStateId : String
+  - openingDoorRoomId : String
+  - openingDoorExitId : String
+  - activeShopContact : String
+  - doorOpeningElapsedMs : long
+  - DOOR_OPENING_DURATION_MS : long
+  - MAX_TIME_BONUS : int
+  - TIME_BONUS_LOSS_PER_SECOND : int
+  + GameModel(services : GameServices)
+  - registerStates() : void
+  + update(deltaMs : long) : void
+  - isRunTimerActive() : boolean
+  + handleCommand(command : InputCommand) : void
+  + toggleMinimap() : void
+  + isMinimapVisible() : boolean
+  + changeState(key : String) : void
+  + startNewGame(profile : Profile) : void
+  + createProfile(nickname : String) : void
+  + updateGameplay(deltaMs : long) : void
+  - canContinueGameplayUpdate() : boolean
+  - updateProjectiles(level : Level, deltaMs : long) : void
+  - igniteFireballTile(level : Level, fireball : FireballProjectile) : void
+  - updateFireHazards(level : Level, deltaMs : long) : void
+  - collectPickups(level : Level) : void
+  - checkRoomShopPurchase(level : Level) : void
+  - checkExit(level : Level) : void
+  - isExitOpen(exit : LevelExit) : boolean
+  - isPlayerOverAnyExit(level : Level, playerBounds : Rectangle2D.Double) : boolean
+  - canUseExit(exit : LevelExit) : boolean
+  - transitionThroughExit(exit : LevelExit) : void
+  - resolveTargetRoomId(exit : LevelExit) : String
+  - resolveTargetExit(sourceExit : LevelExit, targetLevel : Level) : LevelExit
+  - applyRoomTransitionIfAny(sourceExit : LevelExit, targetRoomId : String) : boolean
+  - placePlayerFromTargetExit(targetLevel : Level, targetExit : LevelExit) : void
+  + movePlayer(direction : Direction) : void
+  + moveEnemyWithCollision(enemy : Enemy, dx : double, dy : double) : boolean
+  - moveEntityWithCollision(entity : Entity, dx : double, dy : double) : boolean
+  + spawnProjectile(projectile : Projectile) : void
+  + attack() : void
+  - checkDungeonVictory() : boolean
+  - calculateTimeBonus() : int
+  + damagePlayer(amount : int, reason : String) : void
+  + damagePlayer(amount : int, reason : String, sourceDirection : Direction) : void
+  + directionFromPlayerTo(source : Entity) : Direction
+  - directionFromProjectileToPlayer(projectile : Projectile) : Direction
+  - handlePlayerDeath() : void
+  + continueRun() : void
+  + selectAvatar(index : int) : void
+  + pause() : void
+  + saveGame() : void
+  + resumePausedGame() : void
+  + refreshSavedGames() : void
+  + getSavedGames() : List<RunSave>
+  + getSavedGameAvatar(save : RunSave) : String
+  + getRunAvatar() : String
+  + continueSelectedSavedGame() : void
+  + continueSavedGame() : void
+  - createRunSave() : RunSave
+  - restoreRunAfterValidation(save : RunSave, profile : Profile) : void
+  - restoreRoom(room : Level, roomId : String, savedRoom : RunSave.RoomData) : void
+  + interact() : void
+  + confirmDoorPrompt() : void
+  + updateDoorOpening(deltaMs : long) : void
+  - finishDoorOpening() : void
+  + getCurrentRoomSpriteName() : String
+  + getRoomSpriteName(roomId : String) : String
+  + getVisitedRooms() : Set<String>
+  + getRevealedRooms() : Set<String>
+  - clearPendingDoor() : void
+  + finishRun(victory : boolean) : void
+  + addScore(amount : int) : void
+  + setMenuOptions(options : List<String>) : void
+  + navigateMenu(delta : int) : void
+  + goBack() : void
+  + addEffect(text : String, x : double, y : double) : void
+  + tickTitleAnimation(deltaMs : long) : void
+  + requestExit() : void
+  - placePlayerAtLevelStart() : void
+  - isSafeRespawn(level : Level) : boolean
+  + getServices() : GameServices
+  + getPlayer() : Player
+  + getLevelManager() : LevelManager
+  + getCurrentLevel() : Level
+  + getRoomShop() : RoomShop
+  + showBottomMessage(text : String, durationMs : long) : void
+  + getBottomMessage() : String
+  + getScore() : int
+  + getRunElapsedMs() : long
+  + getFinalTimeBonus() : int
+  + getMenuIndex() : int
+  + getMenuOptions() : List<String>
+  + getMessage() : String
+  + setMessage(message : String) : void
+  + getStateName() : String
+  + getEffects() : List<VisualEffect>
+  + getTitleClockMs() : long
+  + isDoorOpening() : boolean
+  + getDoorOpeningFrame() : int
+  + getDoorVisualState(exit : LevelExit) : DoorVisualState
+  + getAttackAnimationElapsedMs() : long
+  + getAttackAnimationDurationMs() : long
+  + getAttackDirection() : Direction
+  + isAttackFlashVisible() : boolean
+  + isExitRequested() : boolean
+}
+class "jzelda.model.GameServices" as jzelda_model_GameServices {
+  - resources : ResourceManager
+  - audio : AudioManager
+  - profileManager : ProfileManager
+  - leaderboard : Leaderboard
+  - runSaveRepository : RunSaveRepository
+  + GameServices(resources : ResourceManager, audio : AudioManager, profileManager : ProfileManager, leaderboard : Leaderboard, runSaveRepository : RunSaveRepository)
+  + resources() : ResourceManager
+  + audio() : AudioManager
+  + profiles() : ProfileManager
+  + leaderboard() : Leaderboard
+  + runSaves() : RunSaveRepository
+}
+class "jzelda.model.ModelEvent" as jzelda_model_ModelEvent {
+  - type : String
+  - message : String
+  - model : AbstractObservableModel
+  + ModelEvent(type : String, message : String, model : AbstractObservableModel)
+  + getType() : String
+  + getMessage() : String
+  + getModel() : AbstractObservableModel
+}
+interface "jzelda.model.ModelObserver" as jzelda_model_ModelObserver {
+  + onModelChanged(event : ModelEvent) : void
+}
+class "jzelda.model.VisualEffect" as jzelda_model_VisualEffect {
+  - text : String
+  - x : double
+  - y : double
+  - totalMs : long
+  - remainingMs : long
+  + VisualEffect(text : String, x : double, y : double, durationMs : long)
+  + update(deltaMs : long) : void
+  + isAlive() : boolean
+  + getText() : String
+  + getX() : double
+  + getY() : double
+  + getProgress() : double
+}
+class "jzelda.persistence.FileLeaderboardRepository" as jzelda_persistence_FileLeaderboardRepository {
+  - file : Path
+  + FileLeaderboardRepository()
+  + FileLeaderboardRepository(file : Path)
+  + loadEntries() : List<ScoreEntry>
+  + saveEntries(entries : List<ScoreEntry>) : void
+}
+class "jzelda.persistence.FileProfileRepository" as jzelda_persistence_FileProfileRepository {
+  - file : Path
+  + FileProfileRepository()
+  + FileProfileRepository(file : Path)
+  + loadProfiles() : List<Profile>
+  + saveProfiles(profiles : List<Profile>) : void
+}
+class "jzelda.persistence.FileRunSaveRepository" as jzelda_persistence_FileRunSaveRepository {
+  - MAX_SAVES : int
+  - MAX_COLLECTION_SIZE : int
+  - directory : Path
+  + FileRunSaveRepository()
+  + FileRunSaveRepository(directory : Path)
+  + loadActive(profileId : String) : Optional<RunSave>
+  + save(save : RunSave) : void
+  + delete(profileId : String) : void
+  - savePath(profileId : String) : Path
+  - encode(save : RunSave) : Properties
+  - writePlayer(p : Properties, player : RunSave.PlayerData) : void
+  - writeStrings(p : Properties, prefix : String, values : Set<String>) : void
+  - writeBooleans(p : Properties, prefix : String, values : List<Boolean>) : void
+  - decode(p : Properties) : RunSave
+  - readPlayer(p : Properties) : RunSave.PlayerData
+  - readStrings(p : Properties, prefix : String) : Set<String>
+  - readBooleans(p : Properties, prefix : String) : List<Boolean>
+  - required(p : Properties, key : String) : String
+  - requireText(value : String, key : String) : String
+  - count(p : Properties, key : String) : int
+  - integer(p : Properties, key : String) : int
+  - longValue(p : Properties, key : String) : long
+  - decimal(p : Properties, key : String) : double
+  - bool(p : Properties, key : String) : boolean
+}
+class "jzelda.persistence.Leaderboard" as jzelda_persistence_Leaderboard {
+  - repository : LeaderboardRepository
+  - entries : List<ScoreEntry>
+  + Leaderboard(repository : LeaderboardRepository)
+  + load() : void
+  + save() : void
+  + addEntry(nickname : String, score : int, levelReached : int, victory : boolean) : void
+  + addEntry(nickname : String, score : int, levelReached : int, victory : boolean, avatar : String) : void
+  + topScores(limit : int) : List<ScoreEntry>
+  + getEntries() : List<ScoreEntry>
+}
+interface "jzelda.persistence.LeaderboardRepository" as jzelda_persistence_LeaderboardRepository {
+  + loadEntries() : List<ScoreEntry>
+  + saveEntries(entries : List<ScoreEntry>) : void
+}
+class "jzelda.persistence.Profile" as jzelda_persistence_Profile {
+  - nickname : String
+  - avatar : String
+  - gamesPlayed : int
+  - gamesWon : int
+  - gamesLost : int
+  - bestScore : int
+  + Profile(nickname : String, avatar : String)
+  + getNickname() : String
+  + getAvatar() : String
+  + setAvatar(avatar : String) : void
+  + getGamesPlayed() : int
+  + getGamesWon() : int
+  + getGamesLost() : int
+  + getBestScore() : int
+  + recordResult(won : boolean, score : int) : void
+  + toStorageRow() : String
+  + fromStorageRow(row : String) : Profile
+  - parseNonNegativeInt(value : String, fieldName : String) : int
+  - normalizeAvatar(avatar : String) : String
+  - escape(value : String) : String
+  - unescape(value : String) : String
+}
+class "jzelda.persistence.ProfileManager" as jzelda_persistence_ProfileManager {
+  - DEFAULT_NICKNAME : String
+  - repository : ProfileRepository
+  - profiles : List<Profile>
+  - currentProfile : Profile
+  + ProfileManager(repository : ProfileRepository)
+  + load() : void
+  + save() : void
+  + createProfile(nickname : String, avatar : String) : Profile
+  + selectByIndex(index : int) : Profile
+  + selectByNickname(nickname : String) : Optional<Profile>
+  + findByNickname(nickname : String) : Optional<Profile>
+  + getProfiles() : List<Profile>
+  + getCurrentProfile() : Profile
+  + calculateTotalGames() : int
+  - sanitizeNickname(nickname : String) : String
+}
+interface "jzelda.persistence.ProfileRepository" as jzelda_persistence_ProfileRepository {
+  + loadProfiles() : List<Profile>
+  + saveProfiles(profiles : List<Profile>) : void
+}
+class "jzelda.persistence.RunSave" as jzelda_persistence_RunSave {
+  - profileId : String
+  - avatar : String
+  - currentRoomId : String
+  - score : int
+  - elapsedMs : long
+  - minimapVisible : boolean
+  - player : PlayerData
+  - rooms : Map<String, RoomData>
+  - openedDoorIds : Set<String>
+  - visitedRooms : Set<String>
+  - roomShopOffers : List<OfferData>
+  + RunSave(profileId : String, currentRoomId : String, score : int, elapsedMs : long, minimapVisible : boolean, player : PlayerData, rooms : Map<String, RoomData>, openedDoorIds : Set<String>, visitedRooms : Set<String>, roomShopOffers : List<OfferData>)
+  + RunSave(profileId : String, currentRoomId : String, score : int, elapsedMs : long, minimapVisible : boolean, player : PlayerData, rooms : Map<String, RoomData>, openedDoorIds : Set<String>, visitedRooms : Set<String>, roomShopOffers : List<OfferData>, avatar : String)
+  - requireText(value : String, field : String) : String
+  + getProfileId() : String
+  + getAvatar() : String
+  + getCurrentRoomId() : String
+  + getScore() : int
+  + getElapsedMs() : long
+  + isMinimapVisible() : boolean
+  + getPlayer() : PlayerData
+  + getRooms() : Map<String, RoomData>
+  + getOpenedDoorIds() : Set<String>
+  + getVisitedRooms() : Set<String>
+  + getRoomShopOffers() : List<OfferData>
+}
+class "jzelda.persistence.RunSave.PlayerData" as jzelda_persistence_RunSave_PlayerData {
+  - x : double
+  - y : double
+  - health : int
+  - maxHealth : int
+  - lives : int
+  - rupees : int
+  - direction : String
+  - swordEquipped : boolean
+  - shieldBlocksRemaining : int
+  - speedBoostMs : long
+  - invulnerableMs : long
+  - attackCooldownMs : long
+  - frameClockMs : long
+  - inventory : Map<String, Integer>
+  + PlayerData(x : double, y : double, health : int, maxHealth : int, lives : int, rupees : int, direction : String, swordEquipped : boolean, shieldBlocksRemaining : int, speedBoostMs : long, invulnerableMs : long, attackCooldownMs : long, frameClockMs : long, inventory : Map<String, Integer>)
+  + getX() : double
+  + getY() : double
+  + getHealth() : int
+  + getMaxHealth() : int
+  + getLives() : int
+  + getRupees() : int
+  + getDirection() : String
+  + isSwordEquipped() : boolean
+  + getShieldBlocksRemaining() : int
+  + getSpeedBoostMs() : long
+  + getInvulnerableMs() : long
+  + getAttackCooldownMs() : long
+  + getFrameClockMs() : long
+  + getInventory() : Map<String, Integer>
+}
+class "jzelda.persistence.RunSave.EnemyData" as jzelda_persistence_RunSave_EnemyData {
+  - type : String
+  - x : double
+  - y : double
+  - health : int
+  - direction : String
+  + EnemyData(type : String, x : double, y : double, health : int, direction : String)
+  + getType() : String
+  + getX() : double
+  + getY() : double
+  + getHealth() : int
+  + getDirection() : String
+}
+class "jzelda.persistence.RunSave.RoomData" as jzelda_persistence_RunSave_RoomData {
+  - completed : boolean
+  - enemies : List<EnemyData>
+  - collectedItems : List<Boolean>
+  - collectedRupees : List<Boolean>
+  + RoomData(completed : boolean, enemies : List<EnemyData>, collectedItems : List<Boolean>, collectedRupees : List<Boolean>)
+  + isCompleted() : boolean
+  + getEnemies() : List<EnemyData>
+  + getCollectedItems() : List<Boolean>
+  + getCollectedRupees() : List<Boolean>
+}
+class "jzelda.persistence.RunSave.OfferData" as jzelda_persistence_RunSave_OfferData {
+  - itemId : String
+  - price : int
+  - purchased : boolean
+  + OfferData(itemId : String, price : int, purchased : boolean)
+  + getItemId() : String
+  + getPrice() : int
+  + isPurchased() : boolean
+}
+class "jzelda.persistence.RunSaveException" as jzelda_persistence_RunSaveException {
+  - serialVersionUID : long
+  + RunSaveException(message : String)
+  + RunSaveException(message : String, cause : Throwable)
+}
+interface "jzelda.persistence.RunSaveRepository" as jzelda_persistence_RunSaveRepository {
+  + loadActive(profileId : String) : Optional<RunSave>
+  + save(save : RunSave) : void
+  + delete(profileId : String) : void
+}
+class "jzelda.persistence.ScoreEntry" as jzelda_persistence_ScoreEntry {
+  - FORMATTER : DateTimeFormatter
+  - nickname : String
+  - avatar : String
+  - score : int
+  - levelReached : int
+  - victory : boolean
+  - dateTime : LocalDateTime
+  + ScoreEntry(nickname : String, score : int, levelReached : int, victory : boolean, dateTime : LocalDateTime)
+  + ScoreEntry(nickname : String, score : int, levelReached : int, victory : boolean, dateTime : LocalDateTime, avatar : String)
+  + getNickname() : String
+  + getAvatar() : String
+  + getScore() : int
+  + getLevelReached() : int
+  + isVictory() : boolean
+  + getDateTime() : LocalDateTime
+  + toStorageRow() : String
+  + fromStorageRow(row : String) : ScoreEntry
+  - parseInt(value : String, fieldName : String) : int
+  - escape(value : String) : String
+  - unescape(value : String) : String
+}
+class "jzelda.resources.ResourceManager" as jzelda_resources_ResourceManager {
+  - INSTANCE : ResourceManager
+  - root : Path
+  - spriteCache : Map<String, Image>
+  - roomBackgroundCache : Map<String, BufferedImage>
+  - minimapThumbnailCache : Map<String, BufferedImage>
+  - missingRoomSprites : Set<String>
+  - ROOM_SPRITE_NAME_PATTERN : Pattern
+  - PLAYER_FALLBACK_PATTERN : Pattern
+  - ResourceManager(root : Path)
+  + getInstance() : ResourceManager
+  + getSprite(key : String) : Image
+  - spritePath(key : String) : Path
+  + getDoorSprite(roomId : String, visualId : String, state : DoorVisualState, openingFrame : int) : Image
+  + loadLevelBackground(roomId : String) : BufferedImage
+  + loadMapLinesForRoom(roomId : String) : List<String>
+  + loadLevelPropertiesForRoom(roomId : String) : Properties
+  + loadDungeonProperties() : Properties
+  - loadProperties(file : Path) : Properties
+  - normalizeRoomId(roomId : String) : String
+  + loadRoomSprite(spriteName : String) : BufferedImage
+  + getMinimapThumbnail(spriteName : String, maxWidth : int, maxHeight : int) : BufferedImage
+  - resolveRoomSpritePath(name : String) : Path
+  - loadSpriteOrFallback(key : String) : Image
+  - loadPlayerDirectionalFallback(key : String) : Image
+  - isNumericFrame(animation : String) : boolean
+  - isMovementFrame(animation : String) : boolean
+  - directionOrderFor(direction : String) : String[]
+  - loadImageOrNull(path : Path) : Image
+}
+class "jzelda.shop.RoomShop" as jzelda_shop_RoomShop {
+  - OFFER_COUNT : int
+  - ITEM_IDS : String[]
+  - itemFactory : ItemFactory
+  - random : Random
+  - offers : List<RoomShopOffer>
+  + RoomShop()
+  + reset() : void
+  + getOffers() : List<RoomShopOffer>
+  + restoreOffers(itemIds : List<String>, prices : List<Integer>, purchased : List<Boolean>) : void
+  + purchase(model : GameModel, slotIndex : int) : PurchaseResult
+}
+enum "jzelda.shop.RoomShop.PurchaseResult" as jzelda_shop_RoomShop_PurchaseResult {
+  + PURCHASED : PurchaseResult
+  + INSUFFICIENT_FUNDS : PurchaseResult
+  + ALREADY_PURCHASED : PurchaseResult
+  + INVALID_SLOT : PurchaseResult
+}
+class "jzelda.shop.RoomShopOffer" as jzelda_shop_RoomShopOffer {
+  - item : Item
+  - price : int
+  - purchased : boolean
+  ~ RoomShopOffer(item : Item, price : int)
+  + getItem() : Item
+  + getPrice() : int
+  + isPurchased() : boolean
+  ~ markPurchased() : void
+  ~ restorePurchased(restoredPurchased : boolean) : void
+}
+class "jzelda.states.AvatarSelectState" as jzelda_states_AvatarSelectState {
+  + enter(model : GameModel) : void
+  + handleCommand(model : GameModel, command : InputCommand) : void
+  + getName() : String
+}
+class "jzelda.states.DoorOpeningState" as jzelda_states_DoorOpeningState {
+  + enter(model : GameModel) : void
+  + update(model : GameModel, deltaMs : long) : void
+  + handleCommand(model : GameModel, command : InputCommand) : void
+  + getName() : String
+}
+class "jzelda.states.DoorPromptState" as jzelda_states_DoorPromptState {
+  + enter(model : GameModel) : void
+  + handleCommand(model : GameModel, command : InputCommand) : void
+  + getName() : String
+}
+class "jzelda.states.GameOverState" as jzelda_states_GameOverState {
+  + enter(model : GameModel) : void
+  + update(model : GameModel, deltaMs : long) : void
+  + handleCommand(model : GameModel, command : InputCommand) : void
+  + getName() : String
+}
+interface "jzelda.states.GameState" as jzelda_states_GameState {
+  + enter(model : GameModel) : void
+  + update(model : GameModel, deltaMs : long) : void
+  + handleCommand(model : GameModel, command : InputCommand) : void
+  + getName() : String
+}
+class "jzelda.states.LeaderboardState" as jzelda_states_LeaderboardState {
+  + enter(model : GameModel) : void
+  + handleCommand(model : GameModel, command : InputCommand) : void
+  + getName() : String
+}
+class "jzelda.states.MenuState" as jzelda_states_MenuState {
+  + enter(model : GameModel) : void
+  + update(model : GameModel, deltaMs : long) : void
+  + handleCommand(model : GameModel, command : InputCommand) : void
+  + getName() : String
+}
+class "jzelda.states.PausedState" as jzelda_states_PausedState {
+  + enter(model : GameModel) : void
+  + handleCommand(model : GameModel, command : InputCommand) : void
+  + getName() : String
+}
+class "jzelda.states.PlayingState" as jzelda_states_PlayingState {
+  + enter(model : GameModel) : void
+  + update(model : GameModel, deltaMs : long) : void
+  + handleCommand(model : GameModel, command : InputCommand) : void
+  + getName() : String
+}
+class "jzelda.states.ProfileSelectState" as jzelda_states_ProfileSelectState {
+  + enter(model : GameModel) : void
+  + handleCommand(model : GameModel, command : InputCommand) : void
+  + getName() : String
+}
+class "jzelda.states.RunSelectState" as jzelda_states_RunSelectState {
+  + enter(model : GameModel) : void
+  + handleCommand(model : GameModel, command : InputCommand) : void
+  + getName() : String
+}
+class "jzelda.states.VictoryState" as jzelda_states_VictoryState {
+  + enter(model : GameModel) : void
+  + update(model : GameModel, deltaMs : long) : void
+  + handleCommand(model : GameModel, command : InputCommand) : void
+  + getName() : String
+}
+class "jzelda.view.GamePanel" as jzelda_view_GamePanel {
+  - serialVersionUID : long
+  - PLAYER_BASE_DRAW_SIZE : int
+  - PLAYER_RENDER_SCALE : double
+  - PLAYER_DRAW_SIZE : int
+  - PLAYER_ATTACK_CANVAS_WIDTH : int
+  - PLAYER_ATTACK_CANVAS_HEIGHT : int
+  - PLAYER_ATTACK_BODY_CANVAS_WIDTH : int
+  - PLAYER_BODY_SCALE : double
+  - ENEMY_BODY_SCALE : double
+  - PLAYER_ATTACK_RENDER_WIDTH : int
+  - PLAYER_ATTACK_RENDER_HEIGHT : int
+  - SWORD_ATTACK_FRAME_COUNT : int
+  - SWORD_ATTACK_FRAME_DURATION_MS : long
+  - MOVEMENT_EPSILON : double
+  - MINIMAP_SOURCE_WIDTH : int
+  - MINIMAP_SOURCE_HEIGHT : int
+  - MINIMAP_MAX_CELL_WIDTH : int
+  - MINIMAP_MAX_CELL_HEIGHT : int
+  - MINIMAP_MAX_WIDTH : int
+  - MINIMAP_MAX_HEIGHT : int
+  - MINIMAP_GAP : int
+  - MINIMAP_PADDING : int
+  - MINIMAP_BLINK_INTERVAL_MS : long
+  - COMPACT_MAP_CELL_WIDTH : int
+  - COMPACT_MAP_CELL_HEIGHT : int
+  - COMPACT_MAP_GAP : int
+  - COMPACT_MAP_PADDING : int
+  - SHOP_NPC_DRAW_SIZE : int
+  - SHOP_FIRE_DRAW_SIZE : int
+  - SHOP_ITEM_DRAW_SIZE : int
+  - WORLD_COIN_DRAW_SIZE : int
+  - FIRE_HAZARD_DRAW_SIZE : int
+  - SHOP_COIN_DRAW_SIZE : int
+  - SHOP_MULTIPLIER_DRAW_WIDTH : int
+  - SHOP_MULTIPLIER_DRAW_HEIGHT : int
+  - SHOP_PRICE_SPRITE_OVERLAP : int
+  - FIRE_FRAME_DURATION_MS : long
+  - model : GameModel
+  - resources : ResourceManager
+  - pixelFont : Font
+  - titleFont : Font
+  - lastPlayerX : double
+  - lastPlayerY : double
+  - lastMovementFrame : int
+  + GamePanel(model : GameModel)
+  # paintComponent(graphics : Graphics) : void
+  - drawBackground(g : Graphics2D) : void
+  - drawHud(g : Graphics2D) : void
+  - drawHearts(g : Graphics2D, x : int, y : int, health : int, maxHealth : int) : void
+  - drawLevel(g : Graphics2D) : void
+  - resolveRoomBackground() : Image
+  - drawDoorOverlays(g : Graphics2D, level : Level) : void
+  - drawEntities(g : Graphics2D) : void
+  - drawRoomObjects(g : Graphics2D, level : Level) : void
+  - drawSprite(g : Graphics2D, key : String, x : int, y : int, w : int, h : int) : void
+  - drawRupee(g : Graphics2D, x : int, y : int) : void
+  - drawProjectile(g : Graphics2D, projectile : Projectile) : void
+  - drawMageFireball(g : Graphics2D, fireball : FireballProjectile) : void
+  - drawFireHazard(g : Graphics2D, hazard : FireHazard) : void
+  - drawEnemy(g : Graphics2D, enemy : Enemy) : void
+  - drawMageEnemy(g : Graphics2D, mage : MageEnemy) : void
+  - drawPlayer(g : Graphics2D, player : Player) : void
+  - drawPlayerSprite(g : Graphics2D, key : String, player : Player) : void
+  - estimateAttackBodyPivotX(direction : Direction, sprite : Image) : int
+  - computeUniformAttackDrawSize(sprite : Image) : int[]
+  - isSwordAttackSprite(key : String) : boolean
+  - isUnarmedAttackSprite(key : String) : boolean
+  - drawUnarmedAttackSprite(g : Graphics2D, key : String, direction : Direction, bodyTopY : int, feetY : int, playerCenterX : int) : void
+  - playerSpriteKey(player : Player) : String
+  - unarmedAttackFrame() : int
+  - movementFrameFor(player : Player) : int
+  - directionKey(direction : Direction) : String
+  - swordAttackFrame() : int
+  - drawEffects(g : Graphics2D) : void
+  - drawBottomMessage(g : Graphics2D) : void
+  - toScreenX(worldX : double) : int
+  - toScreenY(worldY : double) : int
+  - drawOverlays(g : Graphics2D) : void
+  - drawSavedGames(g : Graphics2D) : void
+  - drawPauseMessage(g : Graphics2D) : void
+  - drawVictorySummary(g : Graphics2D) : void
+  - drawCenteredString(g : Graphics2D, text : String, x : int, baselineY : int, width : int) : void
+  - formatElapsedTime(elapsedMs : long) : String
+  - formatInventory(inventory : Map<String, Integer>) : String
+  - drawDim(g : Graphics2D) : void
+  - drawMenu(g : Graphics2D, title : String, subtitle : String, fullscreen : boolean) : void
+  - drawBox(g : Graphics2D, x : int, y : int, w : int, h : int) : void
+  - drawProfileStats(g : Graphics2D) : void
+  - drawAvatar(g : Graphics2D, name : String, x : int, y : int, size : int) : void
+  - avatarSprite(avatar : String) : String
+  - drawLeaderboard(g : Graphics2D) : void
+  - drawCenteredTitle(g : Graphics2D, title : String, subtitle : String) : void
+  - drawFullMinimap(g : Graphics2D) : void
+  - drawCompactMinimap(g : Graphics2D) : void
+  - drawMinimapConnections(g : Graphics2D, levelManager : jzelda.levels.LevelManager, revealedRooms : Set<String>, centers : Map<String, Point>) : void
+  - drawVisitedMinimapRoom(g : Graphics2D, roomId : String, x : int, y : int, width : int, height : int) : void
+  - drawRevealedMinimapRoom(g : Graphics2D, x : int, y : int, width : int, height : int) : void
+  - drawCenteredMinimapSymbol(g : Graphics2D, symbol : String, x : int, y : int, width : int, height : int) : void
+  - drawCurrentRoomTriangle(g : Graphics2D, centerX : int, centerY : int, cellWidth : int, cellHeight : int) : void
+}
+class "jzelda.view.GameView" as jzelda_view_GameView {
+  - serialVersionUID : long
+  - panel : GamePanel
+  + GameView(model : GameModel)
+  + onModelChanged(event : ModelEvent) : void
+  + focusGame() : void
+  + addGameKeyListener(listener : java.awt.event.KeyListener) : void
+  + promptForProfileNickname() : String
+}
+class "jzelda.view.RetroPalette" as jzelda_view_RetroPalette {
+  + INK : Color
+  + HUD : Color
+  + FLOOR : Color
+  + WALL : Color
+  + GOLD : Color
+  + TEXT : Color
+  + RED : Color
+  + GREEN : Color
+  + BLUE : Color
+  + SHADOW : Color
+  - RetroPalette()
+}
+jzelda_controller_commands_InputCommand <|.. jzelda_controller_commands_AttackCommand
+jzelda_controller_commands_InputCommand <|.. jzelda_controller_commands_BackCommand
+jzelda_controller_commands_InputCommand <|.. jzelda_controller_commands_ConfirmCommand
+jzelda_controller_commands_InputCommand <|.. jzelda_controller_commands_InteractCommand
+jzelda_controller_commands_InputCommand <|.. jzelda_controller_commands_MoveCommand
+jzelda_controller_commands_MoveCommand --> jzelda_entities_Direction : direction
+jzelda_controller_commands_InputCommand <|.. jzelda_controller_commands_NavigateMenuCommand
+jzelda_controller_commands_InputCommand <|.. jzelda_controller_commands_PauseCommand
+jzelda_controller_commands_InputCommand <|.. jzelda_controller_commands_ToggleMinimapCommand
+jzelda_controller_GameController --> jzelda_model_GameModel : model
+jzelda_controller_GameController --> jzelda_view_GameView : view
+jzelda_entities_behaviors_EnemyBehavior <|.. jzelda_entities_behaviors_MageRangedBehavior
+jzelda_entities_behaviors_MageRangedBehavior --> jzelda_entities_Direction : movementDirection
+jzelda_entities_behaviors_EnemyBehavior <|.. jzelda_entities_behaviors_ReaperBehavior
+jzelda_entities_behaviors_ReaperBehavior --> jzelda_entities_Direction : roamDirection
+jzelda_entities_behaviors_ReaperBehavior --> jzelda_entities_Direction : detourDirection
+jzelda_entities_Entity <|-- jzelda_entities_Enemy
+jzelda_entities_Enemy --> jzelda_entities_behaviors_EnemyBehavior : behavior
+jzelda_entities_Enemy --> jzelda_entities_Direction : direction
+jzelda_entities_Projectile <|-- jzelda_entities_FireballProjectile
+jzelda_entities_Enemy <|-- jzelda_entities_MageEnemy
+jzelda_entities_MageEnemy --> jzelda_entities_MageEnemy_VisualState : visualState
+jzelda_entities_Entity <|-- jzelda_entities_Player
+jzelda_entities_Player --> jzelda_entities_Direction : direction
+jzelda_entities_Entity <|-- jzelda_entities_Projectile
+jzelda_entities_Enemy <|-- jzelda_entities_ReaperEnemy
+jzelda_items_Item <|-- jzelda_items_HealingItem
+jzelda_items_Item <|-- jzelda_items_KeyItem
+jzelda_items_Item <|-- jzelda_items_LifeUpItem
+jzelda_items_Item <|-- jzelda_items_ShieldItem
+jzelda_items_Item <|-- jzelda_items_SpeedBoostItem
+jzelda_items_Item <|-- jzelda_items_SwordItem
+jzelda_levels_DungeonLayout --> jzelda_levels_RoomPosition : roomPositions
+jzelda_levels_DungeonValidator --> jzelda_resources_ResourceManager : resources
+jzelda_levels_DungeonValidator --> jzelda_levels_LevelFactory : levelFactory
+jzelda_levels_ItemDrop --> jzelda_items_Item : item
+jzelda_levels_Level --> jzelda_levels_TileType : tiles
+jzelda_levels_Level --> jzelda_entities_Enemy : enemies
+jzelda_levels_Level --> jzelda_levels_ItemDrop : itemDrops
+jzelda_levels_Level --> jzelda_levels_RupeePickup : rupees
+jzelda_levels_Level --> jzelda_levels_RoomObject : roomObjects
+jzelda_levels_Level --> jzelda_entities_Projectile : projectiles
+jzelda_levels_Level --> jzelda_levels_FireHazard : fireHazards
+jzelda_levels_Level --> jzelda_levels_LevelExit : exits
+jzelda_levels_LevelExit --> jzelda_entities_Direction : direction
+jzelda_levels_LevelExit --> jzelda_levels_ExitType : type
+jzelda_levels_LevelFactory --> jzelda_resources_ResourceManager : resources
+jzelda_levels_LevelFactory --> jzelda_entities_EntityFactory : entityFactory
+jzelda_levels_LevelFactory --> jzelda_items_ItemFactory : itemFactory
+jzelda_levels_LevelManager --> jzelda_levels_LevelFactory : levelFactory
+jzelda_levels_LevelManager --> jzelda_resources_ResourceManager : resources
+jzelda_levels_LevelManager --> jzelda_levels_Level : roomCache
+jzelda_levels_LevelManager --> jzelda_levels_DungeonProgress : dungeonProgress
+jzelda_levels_LevelManager --> jzelda_levels_DungeonLayout : currentDungeonLayout
+jzelda_levels_RoomObject --> jzelda_levels_RoomObject_Type : type
+jzelda_levels_RoomSpriteResolver --> jzelda_entities_Direction : CANONICAL_ORDER
+jzelda_model_AbstractObservableModel --> jzelda_model_ModelObserver : observers
+jzelda_model_AbstractObservableModel <|-- jzelda_model_GameModel
+jzelda_model_GameModel --> jzelda_model_GameServices : services
+jzelda_model_GameModel --> jzelda_states_GameState : states
+jzelda_model_GameModel --> jzelda_levels_LevelManager : levelManager
+jzelda_model_GameModel --> jzelda_shop_RoomShop : roomShop
+jzelda_model_GameModel --> jzelda_model_VisualEffect : effects
+jzelda_model_GameModel --> jzelda_states_GameState : currentState
+jzelda_model_GameModel --> jzelda_entities_Player : player
+jzelda_model_GameModel --> jzelda_persistence_RunSave : savedGames
+jzelda_model_GameModel --> jzelda_entities_Direction : attackDirection
+jzelda_model_GameServices --> jzelda_resources_ResourceManager : resources
+jzelda_model_GameServices --> jzelda_audio_AudioManager : audio
+jzelda_model_GameServices --> jzelda_persistence_ProfileManager : profileManager
+jzelda_model_GameServices --> jzelda_persistence_Leaderboard : leaderboard
+jzelda_model_GameServices --> jzelda_persistence_RunSaveRepository : runSaveRepository
+jzelda_model_ModelEvent --> jzelda_model_AbstractObservableModel : model
+jzelda_persistence_LeaderboardRepository <|.. jzelda_persistence_FileLeaderboardRepository
+jzelda_persistence_ProfileRepository <|.. jzelda_persistence_FileProfileRepository
+jzelda_persistence_RunSaveRepository <|.. jzelda_persistence_FileRunSaveRepository
+jzelda_persistence_Leaderboard --> jzelda_persistence_LeaderboardRepository : repository
+jzelda_persistence_Leaderboard --> jzelda_persistence_ScoreEntry : entries
+jzelda_persistence_ProfileManager --> jzelda_persistence_ProfileRepository : repository
+jzelda_persistence_ProfileManager --> jzelda_persistence_Profile : profiles
+jzelda_persistence_ProfileManager --> jzelda_persistence_Profile : currentProfile
+jzelda_persistence_RunSave --> jzelda_persistence_RunSave_PlayerData : player
+jzelda_persistence_RunSave --> jzelda_persistence_RunSave_RoomData : rooms
+jzelda_persistence_RunSave --> jzelda_persistence_RunSave_OfferData : roomShopOffers
+jzelda_persistence_RunSave_RoomData --> jzelda_persistence_RunSave_EnemyData : enemies
+jzelda_shop_RoomShop --> jzelda_items_ItemFactory : itemFactory
+jzelda_shop_RoomShop --> jzelda_shop_RoomShopOffer : offers
+jzelda_shop_RoomShopOffer --> jzelda_items_Item : item
+jzelda_states_GameState <|.. jzelda_states_AvatarSelectState
+jzelda_states_GameState <|.. jzelda_states_DoorOpeningState
+jzelda_states_GameState <|.. jzelda_states_DoorPromptState
+jzelda_states_GameState <|.. jzelda_states_GameOverState
+jzelda_states_GameState <|.. jzelda_states_LeaderboardState
+jzelda_states_GameState <|.. jzelda_states_MenuState
+jzelda_states_GameState <|.. jzelda_states_PausedState
+jzelda_states_GameState <|.. jzelda_states_PlayingState
+jzelda_states_GameState <|.. jzelda_states_ProfileSelectState
+jzelda_states_GameState <|.. jzelda_states_RunSelectState
+jzelda_states_GameState <|.. jzelda_states_VictoryState
+jzelda_view_GamePanel --> jzelda_model_GameModel : model
+jzelda_view_GamePanel --> jzelda_resources_ResourceManager : resources
+jzelda_model_ModelObserver <|.. jzelda_view_GameView
+jzelda_view_GameView --> jzelda_view_GamePanel : panel
+@enduml

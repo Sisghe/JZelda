@@ -3,29 +3,33 @@ package jzelda.controller.commands;
 import jzelda.entities.Direction;
 import jzelda.model.GameModel;
 
-/** Command that moves the player in a cardinal direction. */
+/** Muove il giocatore in una direzione. */
 public class MoveCommand implements InputCommand {
     private final Direction direction;
 
     /**
-     * @param direction movement direction
+     * Costruisce MoveCommand con i dati ricevuti e inizializza i campi.
+     *
+     * @param direction direzione cardinale dell’operazione
      */
     public MoveCommand(Direction direction) {
         this.direction = direction;
     }
 
     /**
-     * @return movement direction
+     * Restituisce direzione del movimento.
+     *
+     * @param model modello su cui opera il componente
      */
-    public Direction getDirection() {
-        return direction;
-    }
-
     @Override
     public void execute(GameModel model) {
         model.movePlayer(direction);
     }
 
+    /**
+     * Restituisce l’identificativo del comando, usato per riconoscerlo e descriverlo.
+     * @return l’identificativo del comando, usato per riconoscerlo e descriverlo
+     */
     @Override
     public String getName() {
         return "MOVE_" + direction;

@@ -10,23 +10,18 @@ import javax.swing.Timer;
 import jzelda.controller.commands.AttackCommand;
 import jzelda.controller.commands.BackCommand;
 import jzelda.controller.commands.ConfirmCommand;
-import jzelda.controller.commands.ContinueCommand;
 import jzelda.controller.commands.InputCommand;
 import jzelda.controller.commands.InteractCommand;
 import jzelda.controller.commands.MoveCommand;
 import jzelda.controller.commands.NavigateMenuCommand;
-import jzelda.controller.commands.NumberCommand;
 import jzelda.controller.commands.PauseCommand;
+import jzelda.controller.commands.ToggleMinimapCommand;
 import jzelda.entities.Direction;
 import jzelda.model.GameConfig;
 import jzelda.model.GameModel;
 import jzelda.view.GameView;
 
-/**
- * MVC controller. It translates keyboard input into Command objects, runs the
- * Swing timer game loop and coordinates small UI interactions such as profile
- * creation prompts.
- */
+/** Controller MVC: traduce la tastiera in comandi e gestisce il ciclo del gioco con Timer Swing. */
 public class GameController implements KeyListener, ActionListener {
     private final GameModel model;
     private final GameView view;
@@ -35,10 +30,10 @@ public class GameController implements KeyListener, ActionListener {
     private long lastTick;
 
     /**
-     * Creates a controller.
+     * Collega modello e vista e prepara il timer.
      *
-     * @param model model to update
-     * @param view view to coordinate
+     * @param model modello su cui opera il componente
+     * @param view finestra Swing da coordinare
      */
     public GameController(GameModel model, GameView view) {
         this.model = model;
@@ -46,17 +41,26 @@ public class GameController implements KeyListener, ActionListener {
         this.timer = new Timer(GameConfig.FRAME_DELAY_MS, this);
     }
 
-    /** Starts the Swing game loop. */
+    /**
+     * Avvia il ciclo del gioco.
+     */
     public void start() {
         lastTick = System.currentTimeMillis();
         timer.start();
     }
 
-    /** Stops the Swing game loop. */
+    /**
+     * Ferma il ciclo del gioco.
+     */
     public void stop() {
         timer.stop();
     }
 
+    /**
+     * A ogni evento del Timer misura il tempo trascorso, invia il movimento tenuto premuto e aggiorna il modello. Se il modello richiede la chiusura, ferma il Timer e chiude la finestra.
+     *
+     * @param event evento ricevuto dal sistema di notifica
+     */
     @Override
     public void actionPerformed(ActionEvent event) {
         long now = System.currentTimeMillis();
@@ -89,10 +93,18 @@ public class GameController implements KeyListener, ActionListener {
         }
     }
 
+    /**
+     * Registra il tasto premuto. Evita ripetizioni automatiche della minimappa; N nella selezione profili apre la richiesta del nickname. Per gli altri tasti costruisce e inoltra il comando allo stato attivo.
+     *
+     * @param event evento ricevuto dal sistema di notifica
+     */
     @Override
     public void keyPressed(KeyEvent event) {
         int code = event.getKeyCode();
-        pressedKeys.add(code);
+        boolean firstPress = pressedKeys.add(code);
+        if (code == KeyEvent.VK_M && !firstPress) {
+            return;
+        }
         if (code == KeyEvent.VK_N && "PROFILE".equals(model.getStateName())) {
             String nickname = view.promptForProfileNickname();
             if (nickname != null) {
@@ -121,10 +133,7 @@ public class GameController implements KeyListener, ActionListener {
             return new InteractCommand();
         }
         if (code == KeyEvent.VK_M) {
-            return model.getStateName().equals("PLAYING") ? new InputCommand() {
-                @Override public void execute(GameModel gameModel) { gameModel.toggleMinimap(); }
-                @Override public String getName() { return "TOGGLE_MINIMAP"; }
-            } : null;
+            return playing ? new ToggleMinimapCommand() : null;
         }
         if (code == KeyEvent.VK_ENTER) {
             return new ConfirmCommand();
@@ -135,22 +144,26 @@ public class GameController implements KeyListener, ActionListener {
         if (code == KeyEvent.VK_ESCAPE) {
             return new BackCommand();
         }
-        if (code == KeyEvent.VK_C) {
-            return new ContinueCommand();
-        }
-        if (code >= KeyEvent.VK_1 && code <= KeyEvent.VK_9) {
-            return new NumberCommand(code - KeyEvent.VK_0);
-        }
         return null;
     }
 
+    /**
+     * Rimuove il tasto dall’insieme dei tasti attivi: al tick successivo il movimento relativo non viene più richiesto.
+     *
+     * @param event evento ricevuto dal sistema di notifica
+     */
     @Override
     public void keyReleased(KeyEvent event) {
         pressedKeys.remove(event.getKeyCode());
     }
 
+    /**
+     * Non esegue operazioni: il controller usa gli eventi di pressione e rilascio, non la digitazione di caratteri.
+     *
+     * @param event evento ricevuto dal sistema di notifica
+     */
     @Override
     public void keyTyped(KeyEvent event) {
-        // Not used; keyPressed gives stable key codes for commands.
+        // L'input usa keyPressed; questo evento non richiede operazioni.
     }
 }

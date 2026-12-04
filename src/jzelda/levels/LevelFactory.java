@@ -1,40 +1,25 @@
 package jzelda.levels;
 
 import java.awt.geom.Rectangle2D;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Properties;
-import java.util.regex.Pattern;
+import java.util.*;
 import jzelda.entities.Direction;
 import jzelda.entities.EntityFactory;
 import jzelda.items.ItemFactory;
 import jzelda.model.GameConfig;
 import jzelda.resources.ResourceManager;
 
-/**
- * Factory Method loader for playable levels. It parses ASCII maps stored under
- * {@code resources/maps/} and creates enemies, items and collision tiles.
- */
+/** Factory delle stanze: legge le mappe e crea nemici, oggetti e caselle di collisione. */
 public class LevelFactory {
     private final ResourceManager resources;
     private final EntityFactory entityFactory = new EntityFactory();
     private final ItemFactory itemFactory = new ItemFactory();
-    private static final String MAP_PREFIX = "level";
-    private static final String SINGLE_LEVEL_ID = MAP_PREFIX + "1";
-    private static final int SINGLE_LEVEL_NUMBER = 1;
-    private static final Pattern ROOM_ID_PATTERN = Pattern.compile("(?i)^level(\\d+)_r(\\d+)_c(\\d+)$");
-    private static final String LEGACY_EXIT_ID = "legacy";
     private static final int ENTITY_OFFSET = (GameConfig.TILE_SIZE - 24) / 2;
-    private static final int ENTITY_DROP_OFFSET = 8;
     private static final int ITEM_DROP_OFFSET = 4;
 
     /**
-     * Creates a level factory.
+     * Crea la factory usando il gestore delle risorse.
      *
-     * @param resources resource manager used to read map files
+     * @param resources gestore delle mappe, configurazioni e immagini
      */
     public LevelFactory(ResourceManager resources) {
         this.resources = resources;
@@ -45,42 +30,30 @@ public class LevelFactory {
     }
 
     /**
-     * Loads a level from {@code resources/maps/levelN.map}.
+     * Carica una stanza dal suo identificativo, per esempio level1_r1_c2.
      *
-     * @param id level number (solo level1 supportato in questo progetto)
-     * @return parsed level
-     */
-    public Level createLevel(int id) {
-        if (id != SINGLE_LEVEL_NUMBER) {
-            throw new IllegalStateException("Solo " + SINGLE_LEVEL_ID + " è supportato in questo progetto: richiesto level" + id);
-        }
-        return createLevel(SINGLE_LEVEL_ID);
-    }
-
-    /**
-     * Loads a room by logical room id (legacy or dungeon room id).
-     *
-     * @param roomId room identifier (e.g. {@code level1} or {@code level1_r1_c2})
-     * @return parsed level
+     * @param roomId identificativo della stanza
+     * @return carica una stanza dal suo identificativo, per esempio level1_r1_c2
+     * @throws IllegalArgumentException se i dati non rispettano il contratto o l’operazione delegata non riesce
+     * @throws IllegalStateException se i dati non rispettano il contratto o l’operazione delegata non riesce
      */
     public Level createLevel(String roomId) {
-        ensureLevelOneNamespace(roomId);
-        int numericLevelId = parseLevelOneRoomId(roomId);
-        String filename = normalizeMapFilename(roomId);
+        String filename = roomId == null ? "" : roomId.trim().toLowerCase(Locale.ROOT);
+        if (!filename.matches("^level1_r\\d+_c\\d+$")) {
+            throw new IllegalArgumentException("Identificativo stanza non valido: " + roomId);
+        }
+        int numericLevelId = 1;
         List<String> lines = resources.loadMapLinesForRoom(filename);
         validate(lines, filename);
         TileType[][] tiles = new TileType[GameConfig.MAP_ROWS][GameConfig.MAP_COLUMNS];
         List<jzelda.entities.Enemy> enemies = new ArrayList<>();
         List<ItemDrop> itemDrops = new ArrayList<>();
         List<RupeePickup> rupees = new ArrayList<>();
+        List<RoomObject> roomObjects = new ArrayList<>();
         List<LevelExit> configuredExits = new ArrayList<>();
         List<ExitMarker> mapExits = new ArrayList<>();
-        String normalizedFilename = normalizeMapFilename(filename);
-        String normalizedRoomId = normalizedFilename == null ? "" : normalizedFilename.trim().toLowerCase(Locale.ROOT);
-        java.awt.image.BufferedImage background = resolveRoomBackground(normalizedRoomId, numericLevelId);
         double startX = GameConfig.toPlayX(1);
         double startY = GameConfig.toPlayY(1);
-        Rectangle2D.Double defaultExit = defaultLegacyExit();
         for (int row = 0; row < GameConfig.MAP_ROWS; row++) {
             String line = lines.get(row);
             for (int col = 0; col < GameConfig.MAP_COLUMNS; col++) {
@@ -111,12 +84,22 @@ public class LevelFactory {
                     startY = y;
                     break;
                 case 'A':
-                case 'W':
+                case 'M':
                     enemies.add(entityFactory.createEnemy(c, x, y));
                     break;
                 case 'R':
-                    rupees.add(new RupeePickup(cellX + ENTITY_DROP_OFFSET, cellY + ENTITY_DROP_OFFSET,
-                            numericLevelId >= 6 ? 5 : 3));
+                    rupees.add(new RupeePickup(cellX + ITEM_DROP_OFFSET, cellY + ITEM_DROP_OFFSET, 1));
+                    break;
+                case 'N':
+                    roomObjects.add(new RoomObject(RoomObject.Type.SHOP_NPC, row, col));
+                    tiles[row][col] = TileType.WALL;
+                    break;
+                case 'F':
+                    roomObjects.add(new RoomObject(RoomObject.Type.ETERNAL_FIRE, row, col));
+                    tiles[row][col] = TileType.WALL;
+                    break;
+                case 'C':
+                    roomObjects.add(new RoomObject(RoomObject.Type.SHOP_PRICE_SLOT, row, col));
                     break;
                 case 'H':
                 case 'K':
@@ -135,75 +118,11 @@ public class LevelFactory {
 
         configuredExits = buildConfiguredExits(filename, mapExits, roomId);
         if (configuredExits.isEmpty()) {
-            if (mapExits.size() == 1) {
-                configuredExits.add(createLegacyLevelExit(mapExits.get(0).bounds, numericLevelId % 2 == 0));
-            } else if (mapExits.isEmpty()) {
-                configuredExits.add(new LevelExit(LEGACY_EXIT_ID, defaultExit, Direction.DOWN, null, null,
-                        ExitType.LEVEL_COMPLETE, numericLevelId % 2 == 0, true));
-            } else {
-                    throw new IllegalStateException(
-                        roomId + " contiene " + mapExits.size()
-                                + " porte (X/D) ma nessun properties file configurato. Definire le uscite nel properties.");
-            }
+            throw new IllegalStateException("Nessuna porta configurata per " + filename);
         }
 
-        return new Level(numericLevelId, "Livello " + numericLevelId + " - " + levelName(numericLevelId), tiles, enemies, itemDrops,
-                rupees, background, startX, startY, configuredExits, defaultExit, numericLevelId % 2 == 0);
-    }
-
-    private int parseLevelOneRoomId(String roomId) {
-        String normalized = roomId == null ? "" : roomId.trim().toLowerCase(Locale.ROOT);
-        if (normalized.equals(SINGLE_LEVEL_ID)) {
-            return SINGLE_LEVEL_NUMBER;
-        }
-        if (ROOM_ID_PATTERN.matcher(normalized).matches()) {
-            return SINGLE_LEVEL_NUMBER;
-        }
-        if (normalized.matches("^\\d+$")) {
-            int parsed = Integer.parseInt(normalized);
-            if (parsed != SINGLE_LEVEL_NUMBER) {
-                throw new IllegalStateException(
-                        "Namespace non supportato: previsto solo 'level1' e stanze 'level1_rX_cY'. Ricevuto: " + roomId);
-            }
-            return SINGLE_LEVEL_NUMBER;
-        }
-        throw new IllegalStateException(
-                "Room id non valido per il namespace level1: " + roomId
-                        + " (sono supportate solo stanze che iniziano con level1)");
-    }
-
-    private void ensureLevelOneNamespace(String roomId) {
-        String levelPrefix = extractLevelPrefix(roomId);
-        if (!SINGLE_LEVEL_ID.equals(levelPrefix)) {
-            throw new IllegalStateException(
-                    "Stanze non supportate: previsto solo namespace '" + SINGLE_LEVEL_ID + "'. Input ricevuto: " + roomId);
-        }
-    }
-
-    private String extractLevelPrefix(String roomId) {
-        if (roomId == null) {
-            return null;
-        }
-        String normalized = roomId.trim().toLowerCase(Locale.ROOT);
-        if (ROOM_ID_PATTERN.matcher(normalized).matches()) {
-            return SINGLE_LEVEL_ID;
-        }
-        if (normalized.matches("^level\\d+$")) {
-            String levelNumber = normalized.substring("level".length());
-            return "level" + levelNumber;
-        }
-        return normalized;
-    }
-
-    private java.awt.image.BufferedImage resolveRoomBackground(String normalizedRoomId, int numericLevelId) {
-        if (ROOM_ID_PATTERN.matcher(normalizedRoomId).matches()) {
-            return resources.loadLevelBackground(normalizedRoomId, numericLevelId);
-        }
-        return resources.loadLevelBackground(SINGLE_LEVEL_ID);
-    }
-
-    private String normalizeMapFilename(String roomId) {
-        return roomId == null ? "" : roomId;
+        return new Level(numericLevelId, "Bosco del Crepuscolo", tiles, enemies, itemDrops,
+                rupees, roomObjects, startX, startY, configuredExits);
     }
 
     private void validate(List<String> lines, String filename) {
@@ -232,7 +151,7 @@ public class LevelFactory {
                     + " ma nel file .map non ci sono uscite contrassegnate con X.");
         }
 
-        Map<String, Map<String, String>> grouped = groupExitProperties(properties);
+        Map<String, Map<String, String>> grouped = ExitPropertiesParser.groupByLocation(properties);
         List<List<ExitMarker>> exitGroups = clusterAdjacentExitMarkers(mapExits);
         List<LevelExit> exits = new ArrayList<>();
         for (List<ExitMarker> group : exitGroups) {
@@ -249,23 +168,23 @@ public class LevelFactory {
                 key = fallbackKey;
             }
 
-            String exitId = getRequired(values, key, filename, "id");
-            String directionRaw = getRequired(values, key, filename, "direction");
-            Direction direction = parseDirection(filename, directionRaw);
-            ExitType type = parseExitType(filename, getOrDefault(values, "type", "ROOM"));
-            String targetLevelId = getOrDefault(values, "target", null);
-            String targetExitId = getOrDefault(values, "targetExit", null);
-            if (type == ExitType.SHOP && (targetLevelId == null || targetExitId == null)) {
-                throw new IllegalStateException("Exit " + exitId + " in " + filename + " richiede target e targetExit.");
-            }
+            String exitId = ExitPropertiesParser.required(values, key, filename, "id");
+            String directionRaw = ExitPropertiesParser.required(values, key, filename, "direction");
+            Direction direction = ExitPropertiesParser.parseDirection(filename, directionRaw);
+            ExitType type = ExitPropertiesParser.parseExitType(filename,
+                    ExitPropertiesParser.valueOrDefault(values, "type", "ROOM"));
+            String targetLevelId = ExitPropertiesParser.valueOrDefault(values, "target", null);
+            String targetExitId = ExitPropertiesParser.valueOrDefault(values, "targetExit", null);
             if (type == ExitType.ROOM && !isBlank(targetLevelId) && isBlank(targetExitId)) {
                 targetExitId = null;
             }
-            boolean requiresKey = Boolean.parseBoolean(getOrDefault(values, "requiresKey", "false"));
-            boolean requiresEnemies = Boolean.parseBoolean(getOrDefault(values, "requiresEnemies", "false"));
+            boolean requiresKey = Boolean.parseBoolean(
+                    ExitPropertiesParser.valueOrDefault(values, "requiresKey", "false"));
+            boolean requiresEnemies = Boolean.parseBoolean(
+                    ExitPropertiesParser.valueOrDefault(values, "requiresEnemies", "false"));
             boolean initiallyLocked = group.stream().anyMatch(marker -> marker.initiallyLocked);
-            String doorStateId = getOrDefault(values, "doorStateId", null);
-            String visualId = getOrDefault(values, "visualId", null);
+            String doorStateId = ExitPropertiesParser.valueOrDefault(values, "doorStateId", null);
+            String visualId = ExitPropertiesParser.valueOrDefault(values, "visualId", null);
             if (initiallyLocked && !requiresKey) {
                 requiresKey = true;
             }
@@ -365,87 +284,6 @@ public class LevelFactory {
         }
     }
 
-    private Map<String, Map<String, String>> groupExitProperties(Properties properties) {
-        Map<String, Map<String, String>> grouped = new HashMap<>();
-        for (String rawKey : properties.stringPropertyNames()) {
-            if (!rawKey.startsWith("exit.")) {
-                continue;
-            }
-            String tail = rawKey.substring("exit.".length());
-            String[] parts = tail.split("\\.", 3);
-            if (parts.length != 3) {
-                throw new IllegalStateException("Proprietà porta non valida: " + rawKey
-                        + " (formato atteso: exit.<row>.<col>.<campo>)");
-            }
-            int row = parseIntOrThrow(parts[0], rawKey, "riga");
-            int col = parseIntOrThrow(parts[1], rawKey, "colonna");
-            String locationKey = row + "." + col;
-            String field = parts[2];
-            grouped.computeIfAbsent(locationKey, ignored -> new HashMap<>()).put(field, properties.getProperty(rawKey).trim());
-        }
-        return grouped;
-    }
-
-    private int parseIntOrThrow(String value, String sourceKey, String label) {
-        try {
-            return Integer.parseInt(value);
-        } catch (NumberFormatException ex) {
-            throw new IllegalStateException("Valore non valido per " + label + " in " + sourceKey + ": " + value);
-        }
-    }
-
-    private String getRequired(Map<String, String> values, String key, String filename, String property) {
-        String value = getOrDefault(values, property, null);
-        if (value == null) {
-            throw new IllegalStateException("Proprietà mancante per exit " + key + " in " + filename + ": " + property);
-        }
-        return value;
-    }
-
-    private String getOrDefault(Map<String, String> values, String property, String defaultValue) {
-        String value = values.get(property);
-        if (value == null || value.trim().isEmpty()) {
-            return defaultValue;
-        }
-        return value.trim();
-    }
-
-    private Direction parseDirection(String filename, String rawValue) {
-        try {
-            return Direction.valueOf(rawValue.trim().toUpperCase(Locale.ROOT));
-        } catch (IllegalArgumentException ex) {
-            throw new IllegalStateException("Direction non valida in " + filename + ": " + rawValue);
-        }
-    }
-
-    private ExitType parseExitType(String filename, String rawValue) {
-        try {
-            return ExitType.valueOf(rawValue.trim().toUpperCase(Locale.ROOT));
-        } catch (IllegalArgumentException ex) {
-            throw new IllegalStateException("Exit type non valido in " + filename + ": " + rawValue);
-        }
-    }
-
-    private LevelExit createLegacyLevelExit(Rectangle2D.Double bounds, boolean requiresKey) {
-        return new LevelExit(LEGACY_EXIT_ID, bounds, Direction.DOWN, null, null, ExitType.LEVEL_COMPLETE, requiresKey, true);
-    }
-
-    private String normalizeLevelId(String rawLevelId) {
-        if (rawLevelId == null || rawLevelId.trim().isEmpty()) {
-            return null;
-        }
-        String normalized = rawLevelId.trim().toLowerCase(Locale.ROOT);
-        if (normalized.matches("^\\d+$")) {
-            return MAP_PREFIX + normalized;
-        }
-        return normalized;
-    }
-
-    private Rectangle2D.Double defaultLegacyExit() {
-        return new Rectangle2D.Double(GameConfig.toPlayX(GameConfig.MAP_COLUMNS - 2), GameConfig.toPlayY(GameConfig.MAP_ROWS - 2),
-                24, 24);
-    }
-
     private static final class ExitMarker {
         private final int row;
         private final int col;
@@ -460,26 +298,4 @@ public class LevelFactory {
         }
     }
 
-    private String levelName(int id) {
-        switch (id) {
-        case 1:
-            return "Bosco del Crepuscolo";
-        case 2:
-            return "Rovine della Fonte";
-        case 3:
-            return "Caverna delle Lanterne";
-        case 4:
-            return "Ponte dei Guardiani";
-        case 5:
-            return "Palude di Vetro";
-        case 6:
-            return "Miniere del Vento";
-        case 7:
-            return "Tempio Spezzato";
-        case 8:
-            return "Torre dell'Alba";
-        default:
-            return "Sconosciuto";
-        }
-    }
 }

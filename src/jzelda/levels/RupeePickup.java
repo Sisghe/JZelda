@@ -2,9 +2,7 @@ package jzelda.levels;
 
 import java.awt.geom.Rectangle2D;
 
-/**
- * Collectible currency placed inside levels.
- */
+/** Moneta raccoglibile collocata in una stanza. */
 public class RupeePickup {
     private final double x;
     private final double y;
@@ -12,11 +10,11 @@ public class RupeePickup {
     private boolean collected;
 
     /**
-     * Creates a rupee pickup.
+     * Crea una moneta con posizione e valore in rupie.
      *
-     * @param x x coordinate
-     * @param y y coordinate
-     * @param value value in rupees
+     * @param x coordinata orizzontale in pixel del mondo
+     * @param y coordinata verticale in pixel del mondo
+     * @param value valore da convertire o verificare
      */
     public RupeePickup(double x, double y, int value) {
         this.x = x;
@@ -25,42 +23,47 @@ public class RupeePickup {
     }
 
     /**
-     * @return x coordinate
+     * Restituisce coordinata x.
+     * @return coordinata x
      */
     public double getX() {
         return x;
     }
 
     /**
-     * @return y coordinate
+     * Restituisce coordinata y.
+     * @return coordinata y
      */
     public double getY() {
         return y;
     }
 
     /**
-     * @return rupee value
+     * Restituisce valore in rupie.
+     * @return valore in rupie
      */
     public int getValue() {
         return value;
     }
 
     /**
-     * @return collision bounds
+     * Restituisce rettangolo di collisione.
+     * @return rettangolo di collisione
      */
     public Rectangle2D.Double getBounds() {
         return new Rectangle2D.Double(x + 8, y + 8, 16, 16);
     }
 
     /**
-     * @return {@code true} after collection
+     * Restituisce true se la moneta è già stata raccolta.
+     * @return true se la moneta è già stata raccolta
      */
     public boolean isCollected() {
         return collected;
     }
 
     /**
-     * Marks this rupee as collected.
+     * Segna la moneta come raccolta.
      */
     public void collect() {
         collected = true;

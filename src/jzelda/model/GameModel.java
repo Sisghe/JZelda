@@ -1,66 +1,65 @@
 package jzelda.model;
 
 import java.awt.geom.Rectangle2D;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
 import java.util.stream.Collectors;
 import jzelda.controller.commands.InputCommand;
 import jzelda.entities.Direction;
 import jzelda.entities.Enemy;
 import jzelda.entities.Entity;
+import jzelda.entities.FireballProjectile;
 import jzelda.entities.Player;
 import jzelda.entities.Projectile;
 import jzelda.items.Item;
 import jzelda.levels.DoorVisualState;
 import jzelda.levels.ExitType;
+import jzelda.levels.FireHazard;
 import jzelda.levels.ItemDrop;
 import jzelda.levels.Level;
 import jzelda.levels.LevelExit;
 import jzelda.levels.LevelFactory;
 import jzelda.levels.LevelManager;
 import jzelda.levels.RupeePickup;
-import jzelda.patterns.AbstractObservableModel;
-import jzelda.patterns.GameFacade;
+import jzelda.levels.RoomObject;
 import jzelda.persistence.Profile;
-import jzelda.shop.Shop;
+import jzelda.persistence.RunSave;
+import jzelda.persistence.RunSaveException;
+import jzelda.shop.RoomShop;
+import jzelda.shop.RoomShopOffer;
 import jzelda.states.DoorOpeningState;
 import jzelda.states.DoorPromptState;
 import jzelda.states.GameOverState;
+import jzelda.states.AvatarSelectState;
 import jzelda.states.GameState;
 import jzelda.states.LeaderboardState;
 import jzelda.states.MenuState;
 import jzelda.states.PausedState;
 import jzelda.states.PlayingState;
 import jzelda.states.ProfileSelectState;
-import jzelda.states.ShopState;
+import jzelda.states.RunSelectState;
 import jzelda.states.VictoryState;
 
-/**
- * Core game model in the MVC architecture. It owns the full game state: current
- * profile, levels, entities, score, lives, rupees, inventory, shop, leaderboard
- * and progression. The view observes it but does not change internal state
- * directly.
- */
+/** Modello del gioco: conserva personaggi, stanze, inventario, punteggio e stato della partita. */
 public class GameModel extends AbstractObservableModel {
-    private final GameFacade facade;
+    private final GameServices services;
     private final Map<String, GameState> states = new HashMap<>();
-    private final LevelManager levelManager;
-    private final Shop shop = new Shop();
+    private LevelManager levelManager;
+    private RoomShop roomShop = new RoomShop();
     private final List<VisualEffect> effects = new ArrayList<>();
     private GameState currentState;
     private Player player;
     private int score;
-    private int continuesLeft = GameConfig.STARTING_CONTINUES;
+    private long runElapsedMs;
+    private int finalTimeBonus;
     private int menuIndex;
     private List<String> menuOptions = new ArrayList<>();
+    private final List<RunSave> savedGames = new ArrayList<>();
+    private String runAvatar = "link";
     private String message = "";
+    private String bottomMessage = "";
+    private long bottomMessageMs;
     private boolean exitRequested;
     private boolean minimapVisible;
-    private boolean pendingNextLevelAfterShop;
     private boolean runFinished;
     private boolean exitTransitionLocked;
     private long titleClockMs;
@@ -74,17 +73,20 @@ public class GameModel extends AbstractObservableModel {
     private String pendingDoorStateId;
     private String openingDoorRoomId;
     private String openingDoorExitId;
+    private String activeShopContact;
     private long doorOpeningElapsedMs;
     private static final long DOOR_OPENING_DURATION_MS = 420L;
+    private static final int MAX_TIME_BONUS = 3000;
+    private static final int TIME_BONUS_LOSS_PER_SECOND = 5;
 
     /**
-     * Builds the model and loads the level campaign.
+     * Crea il modello e carica il dungeon usando i servizi della services.
      *
-     * @param facade infrastructure facade for resources, audio and persistence
+     * @param services servizi condivisi già costruiti dal punto di avvio
      */
-    public GameModel(GameFacade facade) {
-        this.facade = facade;
-        LevelFactory levelFactory = new LevelFactory(facade.resources());
+    public GameModel(GameServices services) {
+        this.services = services;
+        LevelFactory levelFactory = new LevelFactory(services.resources());
         this.levelManager = new LevelManager(levelFactory);
         this.player = new Player(levelManager.getCurrentLevel().getStartX(), levelManager.getCurrentLevel().getStartY());
         registerStates();
@@ -94,8 +96,9 @@ public class GameModel extends AbstractObservableModel {
     private void registerStates() {
         states.put("MENU", new MenuState());
         states.put("PROFILE", new ProfileSelectState());
+        states.put("AVATAR", new AvatarSelectState());
+        states.put("RUN_SELECT", new RunSelectState());
         states.put("PLAYING", new PlayingState());
-        states.put("SHOP", new ShopState());
         states.put("PAUSED", new PausedState());
         states.put("GAME_OVER", new GameOverState());
         states.put("LEADERBOARD", new LeaderboardState());
@@ -105,25 +108,41 @@ public class GameModel extends AbstractObservableModel {
     }
 
     /**
-     * Advances the active state and notifies observers.
+     * Aggiorna lo stato attivo e notifica la vista.
      *
-     * @param deltaMs elapsed milliseconds
+     * @param deltaMs tempo trascorso in millisecondi
      */
     public void update(long deltaMs) {
-        titleClockMs += Math.max(0, deltaMs);
-        if (currentState != null) {
-            currentState.update(this, deltaMs);
+        long safeDeltaMs = Math.max(0, deltaMs);
+        titleClockMs += safeDeltaMs;
+        if (isRunTimerActive()) {
+            runElapsedMs += safeDeltaMs;
         }
-        effects.forEach(effect -> effect.update(deltaMs));
+        if (currentState != null) {
+            currentState.update(this, safeDeltaMs);
+        }
+        effects.forEach(effect -> effect.update(safeDeltaMs));
         effects.removeIf(effect -> !effect.isAlive());
-        attackFlashMs = Math.max(0, attackFlashMs - deltaMs);
+        attackFlashMs = Math.max(0, attackFlashMs - safeDeltaMs);
+        bottomMessageMs = Math.max(0, bottomMessageMs - safeDeltaMs);
+        if (bottomMessageMs == 0) {
+            bottomMessage = "";
+        }
         notifyObservers("TICK", message);
     }
 
+    private boolean isRunTimerActive() {
+        if (runFinished) {
+            return false;
+        }
+        String state = getStateName();
+        return "PLAYING".equals(state) || "DOOR_PROMPT".equals(state) || "DOOR_OPENING".equals(state);
+    }
+
     /**
-     * Delegates a command to the current State object.
+     * Delega il comando allo stato attivo.
      *
-     * @param command command to execute
+     * @param command comando da interpretare nello stato corrente
      */
     public void handleCommand(InputCommand command) {
         if (command != null && currentState != null) {
@@ -132,19 +151,27 @@ public class GameModel extends AbstractObservableModel {
         }
     }
 
+    /**
+     * Inverte la visibilità della minimappa completa e notifica l’evento MINIMAP; non mette in pausa la partita.
+     */
     public void toggleMinimap() {
         minimapVisible = !minimapVisible;
         notifyObservers("MINIMAP", minimapVisible ? "OPEN" : "CLOSED");
     }
 
+    /**
+     * Restituisce true per minimappa completa, false per quella compatta. Non modifica lo stato.
+     * @return valore di minimap visible; il tipo e il chiamante ne precisano l’uso. Non modifica lo stato
+     */
     public boolean isMinimapVisible() {
         return minimapVisible;
     }
 
     /**
-     * Changes the active state and calls its enter hook.
+     * Attiva lo stato richiesto e ne esegue la preparazione.
      *
-     * @param key state key
+     * @param key chiave logica del dato richiesto
+     * @throws IllegalArgumentException se i dati non rispettano il contratto o l’operazione delegata non riesce
      */
     public void changeState(String key) {
         GameState next = states.get(key);
@@ -158,58 +185,104 @@ public class GameModel extends AbstractObservableModel {
     }
 
     /**
-     * Starts a brand-new campaign with the selected profile.
+     * Inizia una nuova partita con il profilo selezionato.
      *
-     * @param profile selected profile
+     * @param profile profilo cui associare la partita
      */
     public void startNewGame(Profile profile) {
         if (profile != null) {
-            facade.profiles().selectByNickname(profile.getNickname());
+            services.profiles().selectByNickname(profile.getNickname());
         }
+        runAvatar = services.profiles().getCurrentProfile().getAvatar();
         score = 0;
-        continuesLeft = GameConfig.STARTING_CONTINUES;
-        pendingNextLevelAfterShop = false;
+        runElapsedMs = 0L;
+        finalTimeBonus = 0;
         runFinished = false;
+        minimapVisible = false;
         exitTransitionLocked = false;
         clearPendingDoor();
         openingDoorRoomId = null;
         openingDoorExitId = null;
+        activeShopContact = null;
         doorOpeningElapsedMs = 0L;
-        levelManager.getDungeonProgress().reset();
+        bottomMessage = "";
+        bottomMessageMs = 0L;
+        roomShop.reset();
         effects.clear();
         levelManager.reloadCampaign();
         player = new Player(levelManager.getCurrentLevel().getStartX(), levelManager.getCurrentLevel().getStartY());
-        message = "Partita iniziata con " + facade.profiles().getCurrentProfile().getNickname();
+        message = "Partita iniziata con " + services.profiles().getCurrentProfile().getNickname();
         changeState("PLAYING");
     }
 
     /**
-     * Creates and selects a new profile, then refreshes the profile menu.
+     * Crea e seleziona un profilo, poi aggiorna il menu.
      *
-     * @param nickname profile nickname
+     * @param nickname nome del profilo
      */
     public void createProfile(String nickname) {
-        facade.profiles().createProfile(nickname, "foglia");
+        services.profiles().createProfile(nickname, "foglia");
         changeState("PROFILE");
     }
 
     /**
-     * Updates entities, collision, pickups, projectiles and level completion.
+     * Aggiorna nemici, proiettili, oggetti, porte e condizione di vittoria.
      *
-     * @param deltaMs elapsed milliseconds
+     * @param deltaMs tempo trascorso in millisecondi
      */
     public void updateGameplay(long deltaMs) {
+        if (!canContinueGameplayUpdate()) {
+            return;
+        }
         player.updateTimers(deltaMs);
         Level level = levelManager.getCurrentLevel();
-        level.activeEnemies().collect(Collectors.toList()).forEach(enemy -> enemy.update(this, deltaMs));
+        List<Enemy> activeEnemies = level.activeEnemies().collect(Collectors.toList());
+        for (Enemy enemy : activeEnemies) {
+            enemy.update(this, deltaMs);
+            if (!canContinueGameplayUpdate()) {
+                return;
+            }
+        }
         updateProjectiles(level, deltaMs);
+        if (!canContinueGameplayUpdate()) {
+            return;
+        }
+        updateFireHazards(level, deltaMs);
+        if (!canContinueGameplayUpdate()) {
+            return;
+        }
+        if (checkDungeonVictory()) {
+            return;
+        }
         collectPickups(level);
+        checkRoomShopPurchase(level);
         checkExit(level);
+    }
+
+    private boolean canContinueGameplayUpdate() {
+        return !runFinished && player != null && player.isAlive() && "PLAYING".equals(getStateName());
     }
 
     private void updateProjectiles(Level level, long deltaMs) {
         for (Projectile projectile : level.getProjectiles()) {
             projectile.update(deltaMs);
+
+            if (projectile instanceof FireballProjectile) {
+                FireballProjectile fireball = (FireballProjectile) projectile;
+                if (!fireball.isImpacting() && level.isBlocked(fireball.getBounds())) {
+                    fireball.setPosition(fireball.getPreviousX(), fireball.getPreviousY());
+                    fireball.startImpact();
+                }
+                if (!fireball.isImpacting() && fireball.getBounds().intersects(player.getCollisionBounds())) {
+                    damagePlayer(fireball.getDamage(), "Palla di fuoco", directionFromProjectileToPlayer(fireball));
+                    fireball.startImpact();
+                }
+                if (fireball.consumeIgnitionRequest()) {
+                    igniteFireballTile(level, fireball);
+                }
+                continue;
+            }
+
             if (level.isBlocked(projectile.getBounds())) {
                 projectile.setAlive(false);
             }
@@ -221,6 +294,29 @@ public class GameModel extends AbstractObservableModel {
         level.removeInactiveProjectiles();
     }
 
+    private void igniteFireballTile(Level level, FireballProjectile fireball) {
+        int column = GameConfig.toTileColumn(fireball.getBounds().getCenterX());
+        int row = GameConfig.toTileRow(fireball.getBounds().getCenterY());
+        if (row < 0 || row >= GameConfig.MAP_ROWS || column < 0 || column >= GameConfig.MAP_COLUMNS) {
+            return;
+        }
+        Rectangle2D.Double tileBounds = new Rectangle2D.Double(GameConfig.toPlayX(column), GameConfig.toPlayY(row),
+                GameConfig.TILE_SIZE, GameConfig.TILE_SIZE);
+        if (!level.isBlocked(tileBounds)) {
+            level.igniteTile(row, column);
+        }
+    }
+
+    private void updateFireHazards(Level level, long deltaMs) {
+        for (FireHazard hazard : level.getFireHazards()) {
+            hazard.update(deltaMs);
+            if (hazard.isAlive() && hazard.getBounds().intersects(player.getCollisionBounds())) {
+                damagePlayer(1, "Fiamme magiche");
+            }
+        }
+        level.removeInactiveFireHazards();
+    }
+
     private void collectPickups(Level level) {
         Rectangle2D.Double playerBody = player.getCollisionBounds();
         List<RupeePickup> rupees = level.activeRupees().filter(rupee -> rupee.getBounds().intersects(playerBody))
@@ -229,8 +325,8 @@ public class GameModel extends AbstractObservableModel {
             rupee.collect();
             player.addRupees(rupee.getValue());
             addScore(rupee.getValue() * 10);
-            addEffect("+" + rupee.getValue() + " rupie", rupee.getX(), rupee.getY());
-            facade.audio().playEffect("rupee.wav");
+            addEffect("+" + rupee.getValue() + " moneta", rupee.getX(), rupee.getY());
+            services.audio().playEffect("rupee.wav");
         }
         List<ItemDrop> drops = level.activeItemDrops().filter(drop -> drop.getBounds().intersects(playerBody))
                 .collect(Collectors.toList());
@@ -241,6 +337,37 @@ public class GameModel extends AbstractObservableModel {
             addScore(50);
             addEffect(item.getName(), drop.getX(), drop.getY());
         }
+    }
+
+    /** Prova un solo acquisto quando il giocatore entra in contatto con l'offerta. */
+    private void checkRoomShopPurchase(Level level) {
+        List<RoomObject> shopSlots = level.getRoomObjects(RoomObject.Type.SHOP_PRICE_SLOT);
+        List<RoomShopOffer> offers = roomShop.getOffers();
+        Rectangle2D.Double playerBounds = player.getCollisionBounds();
+        String roomId = levelManager.getCurrentRoomId();
+        int offerCount = Math.min(shopSlots.size(), offers.size());
+
+        for (int index = 0; index < offerCount; index++) {
+            RoomShopOffer offer = offers.get(index);
+            if (offer.isPurchased() || !playerBounds.intersects(shopSlots.get(index).getShopItemBounds())) {
+                continue;
+            }
+            String contact = (roomId == null ? "room" : roomId) + "#" + index;
+            if (contact.equals(activeShopContact)) {
+                return;
+            }
+            activeShopContact = contact;
+            RoomShop.PurchaseResult result = roomShop.purchase(this, index);
+            if (result == RoomShop.PurchaseResult.PURCHASED) {
+                message = "Acquistato: " + offer.getItem().getName() + ".";
+                services.audio().playEffect("purchase.wav");
+            } else if (result == RoomShop.PurchaseResult.INSUFFICIENT_FUNDS) {
+                showBottomMessage("Monete non sufficienti", 2_000L);
+                services.audio().playEffect("menu.wav");
+            }
+            return;
+        }
+        activeShopContact = null;
     }
 
     private void checkExit(Level level) {
@@ -287,22 +414,8 @@ public class GameModel extends AbstractObservableModel {
 
     private void transitionThroughExit(LevelExit exit) {
         Level level = levelManager.getCurrentLevel();
-        if (level.hasLegacyExits()) {
-            if (exit.isRequiresKey() && !exit.isInitiallyLocked() && !player.consumeInventory("key", 1)) {
-                message = "Serve una chiave antica per aprire l'uscita.";
-                return;
-            }
-            completeLevel();
-            return;
-        }
-
         if (exit.isRequiresKey() && !exit.isInitiallyLocked() && !player.consumeInventory("key", 1)) {
             message = "Serve una chiave antica per aprire l'uscita.";
-            return;
-        }
-
-        if (exit.getType() == ExitType.LEVEL_COMPLETE) {
-            completeLevel();
             return;
         }
 
@@ -310,9 +423,6 @@ public class GameModel extends AbstractObservableModel {
         if (targetRoomId == null) {
             return;
         }
-        System.out.println("[TRANSITION] exit=" + exit.getId() + " direction=" + exit.getDirection() + " currentRoom="
-                + levelManager.getCurrentRoomId() + " targetRoom=" + targetRoomId + " currentIndex=" + levelManager.getCurrentIndex());
-
         Level targetLevel = levelManager.getLevelById(targetRoomId);
         if (targetLevel == null) {
             throw new IllegalStateException(
@@ -329,17 +439,13 @@ public class GameModel extends AbstractObservableModel {
         }
         levelManager.synchronizeRoomConnection(levelManager.getCurrentRoomId(), level, exit,
             targetRoomId, targetLevel, targetExit);
-        if (!levelManager.setCurrentLevel(targetRoomId)) {
+        if (!levelManager.setCurrentRoom(targetRoomId)) {
             message = "Transizione bloccata: impossibile attivare la stanza target '" + targetRoomId + "'.";
             return;
         }
 
         placePlayerFromTargetExit(targetLevel, targetExit);
-        if (exit.getType() == ExitType.SHOP) {
-            enterShop(false);
-        } else {
-            changeState("PLAYING");
-        }
+        changeState("PLAYING");
         exitTransitionLocked = true;
     }
 
@@ -432,13 +538,12 @@ public class GameModel extends AbstractObservableModel {
             break;
         }
         player.setPosition(spawnX, spawnY);
-        player.restoreFullHealth();
     }
 
     /**
-     * Moves the player while respecting map collisions.
+     * Muove il giocatore rispettando le collisioni della stanza.
      *
-     * @param direction movement direction
+     * @param direction direzione cardinale dell’operazione
      */
     public void movePlayer(Direction direction) {
         if (direction == null || direction == Direction.NONE || !"PLAYING".equals(getStateName())) {
@@ -451,12 +556,12 @@ public class GameModel extends AbstractObservableModel {
     }
 
     /**
-     * Moves an enemy and returns whether movement occurred.
+     * Prova a muovere il nemico e restituisce true se almeno uno spostamento riesce.
      *
-     * @param enemy enemy to move
-     * @param dx horizontal delta
-     * @param dy vertical delta
-     * @return {@code true} if horizontal or vertical movement was accepted
+     * @param enemy nemico da aggiornare o controllare
+     * @param dx spostamento orizzontale
+     * @param dy spostamento verticale
+     * @return prova a muovere il nemico e restituisce true se almeno uno spostamento riesce
      */
     public boolean moveEnemyWithCollision(Enemy enemy, double dx, double dy) {
         return moveEntityWithCollision(enemy, dx, dy);
@@ -466,13 +571,13 @@ public class GameModel extends AbstractObservableModel {
         Level level = levelManager.getCurrentLevel();
         boolean moved = false;
 
-        // Horizontal attempt
+        // Prova lo spostamento orizzontale.
         Rectangle2D.Double horizontal = entity.getCollisionBounds(entity.getX() + dx, entity.getY());
         boolean horizontalBlocked = level.isBlocked(horizontal);
-        // check entity collisions: player cannot overlap alive enemies, enemies cannot overlap player
+        // Evita la sovrapposizione fra il giocatore e i nemici vivi.
         if (!horizontalBlocked) {
             if (entity instanceof jzelda.entities.Player) {
-                for (Enemy e : level.activeEnemies().filter(Enemy::isAlive).collect(Collectors.toList())) {
+                for (Enemy e : level.activeEnemies().filter(Enemy::blocksMovement).collect(Collectors.toList())) {
                     if (horizontal.intersects(e.getCollisionBounds())) {
                         horizontalBlocked = true;
                         break;
@@ -490,12 +595,12 @@ public class GameModel extends AbstractObservableModel {
             moved = Math.abs(dx) > 0.001;
         }
 
-        // Vertical attempt
+        // Prova lo spostamento verticale.
         Rectangle2D.Double vertical = entity.getCollisionBounds(entity.getX(), entity.getY() + dy);
         boolean verticalBlocked = level.isBlocked(vertical);
         if (!verticalBlocked) {
             if (entity instanceof jzelda.entities.Player) {
-                for (Enemy e : level.activeEnemies().filter(Enemy::isAlive).collect(Collectors.toList())) {
+                for (Enemy e : level.activeEnemies().filter(Enemy::blocksMovement).collect(Collectors.toList())) {
                     if (vertical.intersects(e.getCollisionBounds())) {
                         verticalBlocked = true;
                         break;
@@ -517,59 +622,84 @@ public class GameModel extends AbstractObservableModel {
     }
 
     /**
-     * Adds a projectile to the current level.
+     * Aggiunge un proiettile alla stanza corrente.
      *
-     * @param projectile projectile to spawn
+     * @param projectile proiettile da creare o esaminare
      */
     public void spawnProjectile(Projectile projectile) {
         levelManager.getCurrentLevel().addProjectile(projectile);
     }
 
     /**
- * Performs the current player attack. Before the sword is found this is a short
- * unarmed hit; after the sword pickup it becomes a longer and stronger sword
- * slash.
- */
-public void attack() {
-    if (!player.canAttack() || isAttackFlashVisible()) {
-        return;
-    }
-    player.resetAttackCooldown();
-    attackDirection = player.getDirection();
-    lastAttackBounds = player.getAttackBounds();
-    attackAnimationDurationMs = player.hasSwordEquipped() ? 260L : UNARMED_ATTACK_VISUAL_DURATION_MS;
-    attackFlashMs = attackAnimationDurationMs;
-    facade.audio().playEffect("attack.wav");
-
-    int attackDamage = player.getAttackDamage();
-    List<Enemy> hitEnemies = levelManager.getCurrentLevel().activeEnemies()
-            .filter(enemy -> enemy.getBounds().intersects(lastAttackBounds)).collect(Collectors.toList());
-    boolean hitAny = hitEnemies.stream().anyMatch(Enemy::isAlive);
-    for (Enemy enemy : hitEnemies) {
-        enemy.damage(attackDamage);
-        addEffect(player.hasSwordEquipped() ? "slash" : "hit", enemy.getX(), enemy.getY());
-        if (!enemy.isAlive()) {
-            addScore(100);
-            player.addRupees(1);
-            addEffect("+1 rupia", enemy.getX(), enemy.getY() - 12);
+     * Esegue un colpo disarmato o un attacco con spada, in base all'equipaggiamento.
+     */
+    public void attack() {
+        if (!canContinueGameplayUpdate() || !player.canAttack() || isAttackFlashVisible()) {
+            return;
         }
+        player.resetAttackCooldown();
+        attackDirection = player.getDirection();
+        lastAttackBounds = player.getAttackBounds();
+        attackAnimationDurationMs = player.hasSwordEquipped() ? 260L : UNARMED_ATTACK_VISUAL_DURATION_MS;
+        attackFlashMs = attackAnimationDurationMs;
+        services.audio().playEffect("attack.wav");
+
+        int attackDamage = player.getAttackDamage();
+        List<Enemy> hitEnemies = levelManager.getCurrentLevel().activeEnemies().filter(Enemy::isTargetable)
+                .filter(enemy -> enemy.getBounds().intersects(lastAttackBounds)).collect(Collectors.toList());
+        boolean hitAny = hitEnemies.stream().anyMatch(Enemy::isAlive);
+        for (Enemy enemy : hitEnemies) {
+            enemy.damage(attackDamage);
+            addEffect(player.hasSwordEquipped() ? "slash" : "hit", enemy.getX(), enemy.getY());
+            if (!enemy.isAlive()) {
+                addScore(100);
+                player.addRupees(1);
+                addEffect("+1 moneta", enemy.getX(), enemy.getY() - 12);
+            }
+        }
+        if (hitAny) {
+            services.audio().playEffect("hit.wav");
+        }
+        checkDungeonVictory();
     }
-    if (hitAny) {
-        facade.audio().playEffect("hit.wav");
+
+    /** Assegna la vittoria soltanto quando sono sconfitti tutti i nemici, anche nelle stanze mai visitate. */
+    private boolean checkDungeonVictory() {
+        if (!canContinueGameplayUpdate() || !levelManager.areAllDungeonEnemiesDefeated()) {
+            return false;
+        }
+        levelManager.markDungeonCompleted();
+        finalTimeBonus = calculateTimeBonus();
+        addScore(500 + finalTimeBonus);
+        addEffect("WIN", player.getX(), player.getY() - 20);
+        finishRun(true);
+        changeState("VICTORY");
+        return true;
     }
-}
+
+    private int calculateTimeBonus() {
+        long elapsedSeconds = (runElapsedMs + 999L) / 1000L;
+        long bonus = MAX_TIME_BONUS - elapsedSeconds * TIME_BONUS_LOSS_PER_SECOND;
+        return (int) Math.max(0L, bonus);
+    }
 
     /**
-     * Damages the player and transitions to game over when health reaches zero.
+     * Applica danno e gestisce la perdita di una vita quando la salute arriva a zero.
      *
-     * @param amount damage amount
-     * @param reason message shown in the HUD
+     * @param amount quantità da applicare
+     * @param reason messaggio che descrive la causa del danno
      */
     public void damagePlayer(int amount, String reason) {
         damagePlayer(amount, reason, null);
     }
 
-    /** Applies damage or consumes a frontal shield block. */
+    /**
+     * Applica il danno oppure consuma una parata frontale dello scudo.
+     *
+     * @param amount quantità da applicare
+     * @param reason messaggio che descrive la causa del danno
+     * @param sourceDirection lato da cui arriva il danno; null per danno senza direzione
+     */
     public void damagePlayer(int amount, String reason, Direction sourceDirection) {
         if (player.isInvulnerable() || runFinished) {
             return;
@@ -584,14 +714,19 @@ public void attack() {
         player.damage(realDamage);
         player.grantInvulnerability(900);
         addEffect("-" + realDamage, player.getX(), player.getY());
-        facade.audio().playEffect("hit.wav");
+        services.audio().playEffect("hit.wav");
         message = reason;
         if (player.getHealth() <= 0) {
             handlePlayerDeath();
         }
     }
 
-    /** Returns the cardinal direction from the player toward an enemy. */
+    /**
+     * Restituisce la direzione del nemico rispetto al giocatore.
+     *
+     * @param source entità o immagine sorgente del calcolo
+     * @return la direzione del nemico rispetto al giocatore
+     */
     public Direction directionFromPlayerTo(Entity source) {
         double dx = source.getBounds().getCenterX() - player.getBounds().getCenterX();
         double dy = source.getBounds().getCenterY() - player.getBounds().getCenterY();
@@ -608,103 +743,321 @@ public void attack() {
     }
 
     private void handlePlayerDeath() {
-        facade.audio().playEffect("gameover.wav");
+        services.audio().playEffect("gameover.wav");
         player.loseLife();
-        if (player.getLives() == 0 && continuesLeft == 0) {
+        if (player.getLives() == 0) {
             finishRun(false);
         }
         changeState("GAME_OVER");
     }
 
     /**
-     * Continues after defeat if lives or continues remain.
+     * Riprende dalla stanza corrente senza ripristinare i nemici già sconfitti.
      */
     public void continueRun() {
-        if (player.getLives() > 0) {
-            levelManager.reloadCurrentLevel();
-            placePlayerAtLevelStart();
-            player.restoreFullHealth();
-            exitTransitionLocked = false;
-            message = "Continua: vite rimaste " + player.getLives();
-            changeState("PLAYING");
+        if (!"GAME_OVER".equals(getStateName()) || runFinished || player.getLives() <= 0) {
             return;
         }
-        if (continuesLeft > 0) {
-            continuesLeft--;
-            player.setLives(GameConfig.STARTING_LIVES);
-            levelManager.reloadCurrentLevel();
-            placePlayerAtLevelStart();
-            player.restoreFullHealth();
-            exitTransitionLocked = false;
-            message = "Continua usato. Continua rimasti: " + continuesLeft;
-            changeState("PLAYING");
-            return;
-        }
-        finishRun(false);
-        changeState("MENU");
-    }
-
-    /**
-     * Completes the active level and advances progression.
-     */
-    public void completeLevel() {
-        Level level = levelManager.getCurrentLevel();
-        if (level.isCompleted()) {
-            return;
-        }
-        level.markCompleted();
-        addScore(500 + (int) (level.countActiveEnemies() * 10));
-        addEffect("Livello completato", player.getX(), player.getY() - 20);
-        facade.audio().playEffect("levelcomplete.wav");
-        if (levelManager.isLastLevel()) {
-            finishRun(true);
-            changeState("VICTORY");
-        } else if (levelManager.getCurrentNumber() == 4) {
-            enterShop(true);
-        } else {
-            levelManager.nextLevel();
-            placePlayerAtLevelStart();
-            message = "Nuovo livello: " + levelManager.getCurrentLevel().getName();
-            changeState("PLAYING");
-        }
-    }
-
-    /**
-     * Enters the separate shop state.
-     *
-     * @param advanceAfterShop whether leaving the shop should advance to the next
-     *                         level
-     */
-    public void enterShop(boolean advanceAfterShop) {
-        pendingNextLevelAfterShop = advanceAfterShop;
-        changeState("SHOP");
-    }
-
-    /**
-     * Leaves the shop and returns to play, optionally advancing the level.
-     */
-    public void leaveShop() {
-        if (pendingNextLevelAfterShop) {
-            pendingNextLevelAfterShop = false;
-            levelManager.nextLevel();
-            placePlayerAtLevelStart();
-            message = "Uscito dalla bottega. Prossimo livello: " + levelManager.getCurrentLevel().getName();
-        } else {
-            message = "Ritorno all'avventura.";
-        }
+        levelManager.getCurrentLevel().clearTransientCombatObjects();
+        placePlayerAtLevelStart();
+        player.grantInvulnerability(2000);
+        attackFlashMs = 0;
+        activeShopContact = null;
         changeState("PLAYING");
+        message = "Vite rimaste: " + player.getLives() + ". Riprendi dalla stanza corrente.";
     }
 
-    /** Toggles pause through the State pattern. */
+    /**
+     * Sceglie l'avatar alla creazione della partita, senza passare dal caricamento.
+     *
+     * @param index posizione dell’elemento nell’elenco
+     */
+    public void selectAvatar(int index) {
+        Profile profile = services.profiles().getCurrentProfile();
+        String[] avatars = {"link", "merchant", "mage"};
+        if (index < 0 || index >= avatars.length || profile == null) {
+            return;
+        }
+        profile.setAvatar(avatars[index]);
+        try {
+            services.profiles().save();
+            startNewGame(profile);
+        } catch (IllegalStateException ex) {
+            message = "Impossibile salvare l'avatar: " + ex.getMessage();
+        }
+    }
+
+    /**
+     * Apre la pausa senza scrivere su disco.
+     */
     public void pause() {
-        if ("PLAYING".equals(getStateName())) {
-            changeState("PAUSED");
-        } else if ("PAUSED".equals(getStateName())) {
+        if ("PAUSED".equals(getStateName())) {
+            resumePausedGame();
+            return;
+        }
+        if (!("PLAYING".equals(getStateName()) || "DOOR_PROMPT".equals(getStateName())
+                || "DOOR_OPENING".equals(getStateName()))) {
+            return;
+        }
+        if ("DOOR_PROMPT".equals(getStateName())) {
+            clearPendingDoor();
+        } else if ("DOOR_OPENING".equals(getStateName())) {
+            finishDoorOpening();
+        }
+        changeState("PAUSED");
+    }
+
+    /**
+     * Il salvataggio è un'azione esplicita del menu di pausa.
+     */
+    public void saveGame() {
+        if (!"PAUSED".equals(getStateName()) || runFinished || !player.isAlive()) {
+            return;
+        }
+        try {
+            services.runSaves().save(createRunSave());
+            for (Level room : levelManager.getDungeonRooms()) {
+                room.clearTransientCombatObjects();
+            }
+            message = "Partita salvata.";
+        } catch (RunSaveException ex) {
+            message = ex.getMessage();
+        }
+    }
+
+    /**
+     * Riprende la stessa sessione conservata in memoria.
+     */
+    public void resumePausedGame() {
+        if ("PAUSED".equals(getStateName())) {
             changeState("PLAYING");
         }
     }
 
-    /** Contextual interaction. Currently it rechecks exits and shop hints. */
+    /**
+     * Legge i salvataggi una sola volta quando si apre Continua, non durante il disegno.
+     */
+    public void refreshSavedGames() {
+        savedGames.clear();
+        message = "Seleziona la partita da continuare.";
+        for (Profile profile : services.profiles().getProfiles()) {
+            try {
+                services.runSaves().loadActive(profile.getNickname()).ifPresent(savedGames::add);
+            } catch (RunSaveException ex) {
+                message = "Alcuni salvataggi non sono leggibili.";
+            }
+        }
+        setMenuOptions(savedGames.stream().map(RunSave::getProfileId).collect(Collectors.toList()));
+    }
+
+    /**
+     * Restituisce snapshot leggibili mostrati nel menu Continua. Non modifica lo stato.
+     * @return valore di saved games; il tipo e il chiamante ne precisano l’uso. Non modifica lo stato
+     */
+    public List<RunSave> getSavedGames() {
+        return Collections.unmodifiableList(savedGames);
+    }
+
+    /**
+     * I vecchi salvataggi senza avatar usano quello già associato al profilo.
+     *
+     * @param save snapshot stabile della partita
+     * @return i vecchi salvataggi senza avatar usano quello già associato al profilo
+     */
+    public String getSavedGameAvatar(RunSave save) {
+        return save.getAvatar().isBlank()
+                ? services.profiles().findByNickname(save.getProfileId()).map(Profile::getAvatar).orElse("link")
+                : save.getAvatar();
+    }
+
+    /**
+     * Restituisce avatar fissato per la partita, indipendente da modifiche future del profilo. Non modifica lo stato.
+     * @return valore di run avatar; il tipo e il chiamante ne precisano l’uso. Non modifica lo stato
+     */
+    public String getRunAvatar() {
+        return runAvatar;
+    }
+
+    /**
+     * Seleziona il profilo associato alla riga di Continua e tenta il caricamento. Se il caricamento fallisce, ripristina il profilo precedentemente selezionato.
+     */
+    public void continueSelectedSavedGame() {
+        if (menuIndex < 0 || menuIndex >= savedGames.size()) {
+            return;
+        }
+        Profile previous = services.profiles().getCurrentProfile();
+        services.profiles().selectByNickname(savedGames.get(menuIndex).getProfileId());
+        continueSavedGame();
+        if (!"PLAYING".equals(getStateName()) && previous != null) {
+            services.profiles().selectByNickname(previous.getNickname());
+        }
+    }
+
+    /**
+     * Valida il salvataggio prima di sostituire la sessione corrente.
+     */
+    public void continueSavedGame() {
+        Profile profile = services.profiles().getCurrentProfile();
+        if (profile == null) {
+            message = "Seleziona prima un profilo.";
+            return;
+        }
+        try {
+            Optional<RunSave> loaded = services.runSaves().loadActive(profile.getNickname());
+            if (loaded.isEmpty()) {
+                message = "Nessun salvataggio attivo per " + profile.getNickname() + ".";
+                return;
+            }
+            restoreRunAfterValidation(loaded.get(), profile);
+        } catch (RunSaveException | IllegalArgumentException ex) {
+            message = "Salvataggio non valido: la sessione corrente non è stata sostituita.";
+            showBottomMessage(ex.getMessage(), 8_000L);
+            System.err.println(ex.getMessage());
+        }
+    }
+
+    private RunSave createRunSave() {
+        Profile profile = services.profiles().getCurrentProfile();
+        if (profile == null || levelManager.getCurrentRoomId() == null) {
+            throw new RunSaveException("Profilo o stanza corrente non disponibili");
+        }
+        RunSave.PlayerData playerData = new RunSave.PlayerData(player.getX(), player.getY(), player.getHealth(),
+                player.getMaxHealth(), player.getLives(), player.getRupees(), player.getDirection().name(),
+                player.hasSwordEquipped(), player.getShieldBlocksRemaining(), player.getSpeedBoostMs(),
+                player.getInvulnerableMs(), player.getAttackCooldownMs(), player.getFrameClockMs(),
+                player.getInventory());
+
+        Map<String, RunSave.RoomData> rooms = new LinkedHashMap<>();
+        List<String> roomIds = new ArrayList<>(levelManager.getDeclaredRooms());
+        Collections.sort(roomIds);
+        for (String roomId : roomIds) {
+            Level room = levelManager.getLevelById(roomId);
+            List<RunSave.EnemyData> enemies = new ArrayList<>();
+            for (Enemy enemy : room.getEnemies()) {
+                enemies.add(new RunSave.EnemyData(enemy.getClass().getSimpleName(), enemy.getX(), enemy.getY(),
+                        enemy.getHealth(), enemy.getDirection().name()));
+            }
+            List<Boolean> items = room.getItemDrops().stream().map(ItemDrop::isCollected)
+                    .collect(Collectors.toList());
+            List<Boolean> rupees = room.getRupees().stream().map(RupeePickup::isCollected)
+                    .collect(Collectors.toList());
+            rooms.put(roomId, new RunSave.RoomData(room.isCompleted(), enemies, items, rupees));
+        }
+
+        List<RunSave.OfferData> offers = new ArrayList<>();
+        for (RoomShopOffer offer : roomShop.getOffers()) {
+            offers.add(new RunSave.OfferData(offer.getItem().getId(), offer.getPrice(), offer.isPurchased()));
+        }
+        return new RunSave(profile.getNickname(), levelManager.getCurrentRoomId(), score, runElapsedMs, minimapVisible, playerData, rooms,
+                levelManager.getDungeonProgress().getOpenedDoorIds(), getVisitedRooms(),
+                offers, runAvatar);
+    }
+
+    private void restoreRunAfterValidation(RunSave save, Profile profile) {
+        if (!profile.getNickname().equalsIgnoreCase(save.getProfileId())) {
+            throw new IllegalArgumentException("Salvataggio concluso o associato a un altro profilo");
+        }
+        LevelManager restoredManager = new LevelManager(new LevelFactory(services.resources()));
+        if (!restoredManager.getDeclaredRooms().equals(save.getRooms().keySet())) {
+            throw new IllegalArgumentException("Elenco stanze del salvataggio non coerente con il dungeon");
+        }
+        restoredManager.restoreDungeonProgress(save.getOpenedDoorIds(), save.getVisitedRooms(),
+                save.getCurrentRoomId());
+        for (Map.Entry<String, RunSave.RoomData> entry : save.getRooms().entrySet()) {
+            restoreRoom(restoredManager.getLevelById(entry.getKey()), entry.getKey(), entry.getValue());
+        }
+
+        RunSave.PlayerData savedPlayer = save.getPlayer();
+        Direction restoredDirection;
+        try {
+            restoredDirection = Direction.valueOf(savedPlayer.getDirection());
+        } catch (IllegalArgumentException ex) {
+            throw new IllegalArgumentException("Direzione player non valida", ex);
+        }
+        Player restoredPlayer = new Player(savedPlayer.getX(), savedPlayer.getY());
+        restoredPlayer.restorePersistentState(savedPlayer.getHealth(), savedPlayer.getMaxHealth(),
+                savedPlayer.getLives(), savedPlayer.getRupees(), restoredDirection, savedPlayer.isSwordEquipped(),
+                savedPlayer.getShieldBlocksRemaining(), savedPlayer.getSpeedBoostMs(), savedPlayer.getInvulnerableMs(),
+                savedPlayer.getAttackCooldownMs(), savedPlayer.getFrameClockMs(), savedPlayer.getInventory());
+        if (!restoredPlayer.isAlive() || restoredPlayer.getLives() <= 0
+                || !GameConfig.isInsideRoom(restoredPlayer.getCollisionBounds())
+                || restoredManager.getCurrentLevel().isBlocked(restoredPlayer.getCollisionBounds())) {
+            throw new IllegalArgumentException("Posizione o stato vitale del player non valido");
+        }
+
+        RoomShop restoredRoomShop = new RoomShop();
+        List<String> offerIds = new ArrayList<>();
+        List<Integer> offerPrices = new ArrayList<>();
+        List<Boolean> offerPurchases = new ArrayList<>();
+        for (RunSave.OfferData offer : save.getRoomShopOffers()) {
+            offerIds.add(offer.getItemId());
+            offerPrices.add(offer.getPrice());
+            offerPurchases.add(offer.isPurchased());
+        }
+        restoredRoomShop.restoreOffers(offerIds, offerPrices, offerPurchases);
+
+        levelManager = restoredManager;
+        runAvatar = getSavedGameAvatar(save);
+        player = restoredPlayer;
+        roomShop = restoredRoomShop;
+        score = save.getScore();
+        runElapsedMs = save.getElapsedMs();
+        finalTimeBonus = 0;
+        minimapVisible = save.isMinimapVisible();
+        runFinished = false;
+        exitTransitionLocked = false;
+        clearPendingDoor();
+        openingDoorRoomId = null;
+        openingDoorExitId = null;
+        doorOpeningElapsedMs = 0L;
+        activeShopContact = null;
+        effects.clear();
+        bottomMessage = "";
+        bottomMessageMs = 0L;
+        changeState("PLAYING");
+        message = "Partita ripristinata per " + profile.getNickname() + ".";
+    }
+
+    private void restoreRoom(Level room, String roomId, RunSave.RoomData savedRoom) {
+        if (room == null || savedRoom == null || room.getEnemies().size() != savedRoom.getEnemies().size()
+                || room.getItemDrops().size() != savedRoom.getCollectedItems().size()
+                || room.getRupees().size() != savedRoom.getCollectedRupees().size()) {
+            throw new IllegalArgumentException("Struttura room non coerente: " + roomId);
+        }
+        for (int index = 0; index < room.getEnemies().size(); index++) {
+            Enemy enemy = room.getEnemies().get(index);
+            RunSave.EnemyData savedEnemy = savedRoom.getEnemies().get(index);
+            if (!enemy.getClass().getSimpleName().equals(savedEnemy.getType())) {
+                throw new IllegalArgumentException("Tipo nemico non coerente in " + roomId + "#" + index);
+            }
+            Direction direction;
+            try {
+                direction = Direction.valueOf(savedEnemy.getDirection());
+            } catch (IllegalArgumentException ex) {
+                throw new IllegalArgumentException("Direzione nemico non valida in " + roomId, ex);
+            }
+            enemy.restorePersistentState(savedEnemy.getX(), savedEnemy.getY(), savedEnemy.getHealth(), direction);
+            if (!GameConfig.isInsideRoom(enemy.getCollisionBounds())) {
+                throw new IllegalArgumentException("Nemico fuori stanza in " + roomId + "#" + index);
+            }
+        }
+        for (int index = 0; index < room.getItemDrops().size(); index++) {
+            if (savedRoom.getCollectedItems().get(index)) {
+                room.getItemDrops().get(index).collect();
+            }
+        }
+        for (int index = 0; index < room.getRupees().size(); index++) {
+            if (savedRoom.getCollectedRupees().get(index)) {
+                room.getRupees().get(index).collect();
+            }
+        }
+        room.restoreCompleted(savedRoom.isCompleted());
+        room.clearTransientCombatObjects();
+    }
+
+    /**
+     * Interagisce con una porta chiusa davanti al giocatore.
+     */
     public void interact() {
         if ("PLAYING".equals(getStateName())) {
             Rectangle2D.Double interactionBounds = player.getInteractionBounds();
@@ -727,7 +1080,9 @@ public void attack() {
         }
     }
 
-    /** Confirms the pending door prompt. */
+    /**
+     * Conferma l'uso della chiave per la porta selezionata.
+     */
     public void confirmDoorPrompt() {
         if (!"DOOR_PROMPT".equals(getStateName()) || menuIndex != 0) {
             clearPendingDoor();
@@ -751,43 +1106,73 @@ public void attack() {
         changeState("DOOR_OPENING");
     }
 
-    /** Cancels the pending door prompt without consuming a key. */
-    public void cancelDoorPrompt() {
-        clearPendingDoor();
-        changeState("PLAYING");
-    }
-
-    /** Advances the non-blocking door opening animation. */
+    /**
+     * Aggiorna l'animazione di apertura della porta.
+     *
+     * @param deltaMs tempo trascorso in millisecondi
+     */
     public void updateDoorOpening(long deltaMs) {
         doorOpeningElapsedMs += Math.max(0L, deltaMs);
         if (doorOpeningElapsedMs >= DOOR_OPENING_DURATION_MS) {
-            Level currentLevel = levelManager.getCurrentLevel();
-            LevelExit openingExit = currentLevel.findExitById(openingDoorExitId).orElse(null);
-            String targetRoomId = openingExit == null ? null : resolveTargetRoomId(openingExit);
-            if (openingExit != null && targetRoomId != null) {
-                Level targetLevel = levelManager.getLevelById(targetRoomId);
-                LevelExit targetExit = targetLevel == null ? null : resolveTargetExit(openingExit, targetLevel);
-                levelManager.synchronizeRoomConnection(openingDoorRoomId, currentLevel, openingExit,
-                    targetRoomId, targetLevel, targetExit);
-            }
-            Level level = levelManager.getCurrentLevel();
-            level.applyDungeonProgress(levelManager.getDungeonProgress());
-            openingDoorRoomId = null;
-            openingDoorExitId = null;
-            doorOpeningElapsedMs = 0L;
-            changeState("PLAYING");
+            finishDoorOpening();
         }
     }
 
-    private String findOpeningDoorStateId() {
-        Level level = levelManager.getCurrentLevel();
-        LevelExit exit = level.findExitById(openingDoorExitId).orElse(null);
-        return exit == null ? null : exit.getDoorStateId();
+    /** Completa l'apertura già pagata prima di entrare in pausa. */
+    private void finishDoorOpening() {
+        Level currentLevel = levelManager.getCurrentLevel();
+        LevelExit openingExit = currentLevel.findExitById(openingDoorExitId).orElse(null);
+        String targetRoomId = openingExit == null ? null : resolveTargetRoomId(openingExit);
+        if (openingExit == null || targetRoomId == null) {
+            throw new IllegalStateException("Porta in apertura non più risolvibile");
+        }
+        Level targetLevel = levelManager.getLevelById(targetRoomId);
+        LevelExit targetExit = targetLevel == null ? null : resolveTargetExit(openingExit, targetLevel);
+        if (targetLevel == null || targetExit == null) {
+            throw new IllegalStateException("Destinazione della porta in apertura non valida");
+        }
+        levelManager.synchronizeRoomConnection(openingDoorRoomId, currentLevel, openingExit,
+                targetRoomId, targetLevel, targetExit);
+        currentLevel.applyDungeonProgress(levelManager.getDungeonProgress());
+        openingDoorRoomId = null;
+        openingDoorExitId = null;
+        doorOpeningElapsedMs = 0L;
+        changeState("PLAYING");
     }
 
-    /** @return the runtime sprite name for the currently displayed room */
+
+    /**
+     * Restituisce nome dello sprite della stanza corrente.
+     * @return nome dello sprite della stanza corrente
+     */
     public String getCurrentRoomSpriteName() {
-        return levelManager.getDungeonProgress().getRoomSpriteState(levelManager.getCurrentRoomId());
+        return getRoomSpriteName(levelManager.getCurrentRoomId());
+    }
+
+    /**
+     * Restituisce nome dello sprite runtime della stanza indicata.
+     *
+     * @param roomId identificativo della stanza
+     * @return nome dello sprite runtime della stanza indicata
+     */
+    public String getRoomSpriteName(String roomId) {
+        return levelManager.getDungeonProgress().getRoomSpriteState(roomId);
+    }
+
+    /**
+     * Restituisce copia non modificabile delle stanze visitate.
+     * @return copia non modificabile delle stanze visitate
+     */
+    public Set<String> getVisitedRooms() {
+        return levelManager.getDungeonProgress().getVisitedRooms();
+    }
+
+    /**
+     * Restituisce stanze visitate e vicine collegate da uscite ROOM.
+     * @return stanze visitate e vicine collegate da uscite ROOM
+     */
+    public Set<String> getRevealedRooms() {
+        return levelManager.getRevealedRooms();
     }
 
     private void clearPendingDoor() {
@@ -797,35 +1182,59 @@ public void attack() {
     }
 
     /**
-     * Finishes the run and writes profile and leaderboard data exactly once.
+     * Registra una sola volta il risultato finale, poi aggiorna profilo e classifica.
      *
-     * @param victory whether the game was won
+     * @param victory true per vittoria, false per sconfitta
      */
     public void finishRun(boolean victory) {
         if (runFinished) {
             return;
         }
+        Profile profile = services.profiles().getCurrentProfile();
+        try {
+            services.runSaves().delete(profile.getNickname());
+        } catch (RuntimeException ex) {
+            runFinished = true;
+            showBottomMessage("Risultato non registrato: impossibile invalidare il salvataggio della run", 8_000L);
+            System.err.println(ex.getMessage());
+            services.audio().playEffect(victory ? "victory.wav" : "gameover.wav");
+            return;
+        }
         runFinished = true;
-        Profile profile = facade.profiles().getCurrentProfile();
         profile.recordResult(victory, score);
-        facade.profiles().save();
-        facade.leaderboard().addEntry(profile.getNickname(), score, levelManager.getCurrentNumber(), victory);
-        facade.audio().playEffect(victory ? "victory.wav" : "gameover.wav");
+        List<String> persistenceErrors = new ArrayList<>();
+        try {
+            services.profiles().save();
+        } catch (IllegalStateException ex) {
+            persistenceErrors.add("profilo");
+            System.err.println(ex.getMessage());
+        }
+        try {
+            services.leaderboard().addEntry(profile.getNickname(), score, levelManager.getVisitedRoomsCount(), victory,
+                    runAvatar);
+        } catch (IllegalStateException ex) {
+            persistenceErrors.add("classifica");
+            System.err.println(ex.getMessage());
+        }
+        if (!persistenceErrors.isEmpty()) {
+            showBottomMessage("Salvataggio non riuscito: " + String.join(" e ", persistenceErrors), 8_000L);
+        }
+        services.audio().playEffect(victory ? "victory.wav" : "gameover.wav");
     }
 
     /**
-     * Adds score points.
+     * Aggiunge punti al punteggio.
      *
-     * @param amount points to add
+     * @param amount quantità da applicare
      */
     public void addScore(int amount) {
         score += Math.max(0, amount);
     }
 
     /**
-     * Sets menu options for the current state.
+     * Imposta le opzioni del menu corrente.
      *
-     * @param options option labels
+     * @param options voci del menu corrente
      */
     public void setMenuOptions(List<String> options) {
         menuOptions = new ArrayList<>(options == null ? Collections.emptyList() : options);
@@ -835,9 +1244,9 @@ public void attack() {
     }
 
     /**
-     * Moves the menu cursor.
+     * Sposta la selezione del menu.
      *
-     * @param delta signed menu movement
+     * @param delta numero di posizioni di cui spostare la selezione
      */
     public void navigateMenu(int delta) {
         if (menuOptions.isEmpty()) {
@@ -850,53 +1259,36 @@ public void attack() {
         }
     }
 
-    /** Placeholder used by generic confirm commands; states usually handle it. */
-    public void confirmSelection() {
-        // Handled by concrete states.
-    }
-
-    /** Default back behavior used by commands when a state does not override it. */
+    /**
+     * Torna al menu se lo stato corrente non prevede un'altra gestione.
+     */
     public void goBack() {
         changeState("MENU");
     }
 
     /**
-     * Handles numbered choices, currently used for the shop.
+     * Aggiunge un effetto visivo temporaneo nella posizione indicata.
      *
-     * @param number selected number
-     */
-    public void selectNumber(int number) {
-        if ("SHOP".equals(getStateName())) {
-            boolean bought = shop.purchase(this, number).isPresent();
-            if (bought) {
-                message = "Acquisto completato.";
-            } else {
-                message = "Rupie insufficienti o scelta non valida.";
-            }
-        }
-    }
-
-    /**
-     * Adds a transient visual effect.
-     *
-     * @param text effect text
-     * @param x x coordinate
-     * @param y y coordinate
+     * @param text testo da conservare o rappresentare
+     * @param x coordinata orizzontale in pixel del mondo
+     * @param y coordinata verticale in pixel del mondo
      */
     public void addEffect(String text, double x, double y) {
         effects.add(new VisualEffect(text, x, y, 900));
     }
 
     /**
-     * Advances a title/victory animation counter.
+     * Aggiorna il contatore usato dalle animazioni dei menu.
      *
-     * @param deltaMs elapsed milliseconds
+     * @param deltaMs tempo trascorso in millisecondi
      */
     public void tickTitleAnimation(long deltaMs) {
         titleClockMs += Math.max(0, deltaMs);
     }
 
-    /** Requests that the controller close the window. */
+    /**
+     * Richiede al controller di chiudere la finestra.
+     */
     public void requestExit() {
         exitRequested = true;
     }
@@ -904,132 +1296,198 @@ public void attack() {
     private void placePlayerAtLevelStart() {
         Level level = levelManager.getCurrentLevel();
         player.setPosition(level.getStartX(), level.getStartY());
-        exitTransitionLocked = false;
+        if (!isSafeRespawn(level)) {
+            boolean found = false;
+            for (int row = 0; row < GameConfig.MAP_ROWS && !found; row++) {
+                for (int column = 0; column < GameConfig.MAP_COLUMNS; column++) {
+                    if (level.getTile(column, row) != jzelda.levels.TileType.FLOOR) {
+                        continue;
+                    }
+                    player.setPosition(GameConfig.toPlayX(column) + 4, GameConfig.toPlayY(row) + 4);
+                    if (isSafeRespawn(level)) {
+                        found = true;
+                        break;
+                    }
+                }
+            }
+            if (!found) {
+                throw new IllegalStateException("Nessuna posizione libera per riprendere la partita");
+            }
+        }
+        exitTransitionLocked = true;
         player.restoreFullHealth();
     }
 
-    /**
-     * @return infrastructure facade
-     */
-    public GameFacade getFacade() {
-        return facade;
+    /** Evita che il continua collochi il giocatore in un muro o dentro un nemico. */
+    private boolean isSafeRespawn(Level level) {
+        Rectangle2D.Double bounds = player.getCollisionBounds();
+        return !level.isBlocked(bounds) && level.activeEnemies()
+                .noneMatch(enemy -> enemy.blocksMovement() && enemy.getCollisionBounds().intersects(bounds));
     }
 
     /**
-     * @return current player object
+     * Restituisce services dei servizi.
+     * @return services dei servizi
+     */
+    public GameServices getServices() {
+        return services;
+    }
+
+    /**
+     * Restituisce giocatore corrente.
+     * @return giocatore corrente
      */
     public Player getPlayer() {
         return player;
     }
 
     /**
-     * @return level progression manager
+     * Restituisce gestore del dungeon.
+     * @return gestore del dungeon
      */
     public LevelManager getLevelManager() {
         return levelManager;
     }
 
     /**
-     * @return current level
+     * Restituisce stanza corrente.
+     * @return stanza corrente
      */
     public Level getCurrentLevel() {
         return levelManager.getCurrentLevel();
     }
 
     /**
-     * @return shop model
+     * Restituisce offerte del negozio fisico conservate nella partita.
+     * @return offerte del negozio fisico conservate nella partita
      */
-    public Shop getShop() {
-        return shop;
+    public RoomShop getRoomShop() {
+        return roomShop;
     }
 
     /**
-     * @return current score
+     * Mostra un messaggio temporaneo sul bordo inferiore della stanza.
+     *
+     * @param text testo da conservare o rappresentare
+     * @param durationMs durata in millisecondi
+     */
+    public void showBottomMessage(String text, long durationMs) {
+        bottomMessage = text == null ? "" : text;
+        bottomMessageMs = Math.max(0L, durationMs);
+    }
+
+    /**
+     * Restituisce messaggio inferiore attivo, oppure una stringa vuota.
+     * @return messaggio inferiore attivo, oppure una stringa vuota
+     */
+    public String getBottomMessage() {
+        return bottomMessage;
+    }
+
+    /**
+     * Restituisce punteggio corrente.
+     * @return punteggio corrente
      */
     public int getScore() {
         return score;
     }
 
     /**
-     * @return remaining continues
+     * Restituisce durata della partita in millisecondi, esclusi menu e pausa.
+     * @return durata della partita in millisecondi, esclusi menu e pausa
      */
-    public int getContinuesLeft() {
-        return continuesLeft;
+    public long getRunElapsedMs() {
+        return runElapsedMs;
     }
 
     /**
-     * @return selected menu index
+     * Restituisce bonus tempo assegnato alla vittoria.
+     * @return bonus tempo assegnato alla vittoria
+     */
+    public int getFinalTimeBonus() {
+        return finalTimeBonus;
+    }
+
+    /**
+     * Restituisce indice dell'opzione selezionata.
+     * @return indice dell'opzione selezionata
      */
     public int getMenuIndex() {
         return menuIndex;
     }
 
     /**
-     * @return menu option labels
+     * Restituisce opzioni del menu.
+     * @return opzioni del menu
      */
     public List<String> getMenuOptions() {
         return new ArrayList<>(menuOptions);
     }
 
     /**
-     * @return latest HUD/status message
+     * Restituisce messaggio corrente dell'HUD.
+     * @return messaggio corrente dell'HUD
      */
     public String getMessage() {
         return message;
     }
 
     /**
-     * Sets the status message.
+     * Imposta il messaggio da mostrare.
      *
-     * @param message message to display
+     * @param message messaggio associato all’operazione
      */
     public void setMessage(String message) {
         this.message = message == null ? "" : message;
     }
 
     /**
-     * @return current state display name
+     * Restituisce nome dello stato corrente.
+     * @return nome dello stato corrente
      */
     public String getStateName() {
         return currentState == null ? "NONE" : currentState.getName();
     }
 
     /**
-     * @return live visual effects
+     * Restituisce effetti visivi ancora attivi.
+     * @return effetti visivi ancora attivi
      */
     public List<VisualEffect> getEffects() {
         return new ArrayList<>(effects);
     }
 
     /**
-     * @return title animation clock used for visual effects
+     * Restituisce tempo usato dalle animazioni dell'interfaccia.
+     * @return tempo usato dalle animazioni dell'interfaccia
      */
     public long getTitleClockMs() {
         return titleClockMs;
     }
 
-    /** @return true while a door opening animation is active */
+    /**
+     * Restituisce true durante l'animazione di apertura di una porta.
+     * @return true durante l'animazione di apertura di una porta
+     */
     public boolean isDoorOpening() {
         return "DOOR_OPENING".equals(getStateName());
     }
 
-    public String getOpeningDoorRoomId() {
-        return openingDoorRoomId;
-    }
 
-    public String getOpeningDoorExitId() {
-        return openingDoorExitId;
-    }
-
-    public long getDoorOpeningElapsedMs() {
-        return doorOpeningElapsedMs;
-    }
-
+    /**
+     * Divide i 420 millisecondi di apertura in tre fotogrammi e limita il risultato a 0, 1 o 2 per selezionare lo sprite corretto.
+     * @return divide i 420 millisecondi di apertura in tre fotogrammi e limita il risultato a 0, 1 o 2 per selezionare lo sprite corretto
+     */
     public int getDoorOpeningFrame() {
         return (int) Math.min(2L, doorOpeningElapsedMs / 140L);
     }
 
-    /** Returns the visual state for a room exit, including shared progress. */
+    /**
+     * Restituisce lo stato visivo della porta considerando i progressi condivisi.
+     *
+     * @param exit uscita della stanza da esaminare
+     * @return lo stato visivo della porta considerando i progressi condivisi
+     */
     public DoorVisualState getDoorVisualState(LevelExit exit) {
         if (exit == null || !exit.isInitiallyLocked()) {
             return DoorVisualState.OPEN;
@@ -1044,7 +1502,8 @@ public void attack() {
 
     
     /**
-     * @return elapsed milliseconds since the current attack animation started
+     * Restituisce millisecondi trascorsi dall'inizio dell'attacco.
+     * @return millisecondi trascorsi dall'inizio dell'attacco
      */
     public long getAttackAnimationElapsedMs() {
         if (!isAttackFlashVisible()) {
@@ -1053,32 +1512,33 @@ public void attack() {
         return Math.max(0L, attackAnimationDurationMs - attackFlashMs);
     }
 
-    /** @return total visual duration of the current attack */
+    /**
+     * Restituisce durata visiva dell'attacco corrente.
+     * @return durata visiva dell'attacco corrente
+     */
     public long getAttackAnimationDurationMs() {
         return attackAnimationDurationMs;
     }
 
-    /** @return direction captured when the current attack started */
+    /**
+     * Restituisce direzione fissata all'inizio dell'attacco.
+     * @return direzione fissata all'inizio dell'attacco
+     */
     public Direction getAttackDirection() {
         return attackDirection;
     }
 
     /**
-     * @return {@code true} when an attack rectangle should be drawn
+     * Restituisce true durante l'animazione dell'attacco.
+     * @return true durante l'animazione dell'attacco
      */
     public boolean isAttackFlashVisible() {
         return attackFlashMs > 0 && lastAttackBounds != null;
     }
 
     /**
-     * @return last attack rectangle
-     */
-    public Rectangle2D.Double getLastAttackBounds() {
-        return lastAttackBounds;
-    }
-
-    /**
-     * @return {@code true} when controller should close the window
+     * Restituisce true se è stata richiesta la chiusura della finestra.
+     * @return true se è stata richiesta la chiusura della finestra
      */
     public boolean isExitRequested() {
         return exitRequested;

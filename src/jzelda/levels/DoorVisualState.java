@@ -1,6 +1,6 @@
 package jzelda.levels;
 
-/** Runtime visual state of a dungeon door overlay. */
+/** Stato visivo di una porta del dungeon. */
 public enum DoorVisualState {
     CLOSED,
     OPENING,

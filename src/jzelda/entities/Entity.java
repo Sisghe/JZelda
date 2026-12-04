@@ -2,10 +2,7 @@ package jzelda.entities;
 
 import java.awt.geom.Rectangle2D;
 
-/**
- * Base class for all active objects in the model world. It stores only logical
- * state; rendering is performed by the view.
- */
+/** Classe base delle entità: conserva posizione e salute, mentre la vista gestisce il disegno. */
 public abstract class Entity {
     private double x;
     private double y;
@@ -16,43 +13,46 @@ public abstract class Entity {
     private String spriteKey;
 
     /**
-     * Creates an entity with a rectangle and health value.
+     * Crea un'entità con posizione, dimensioni, salute e chiave dello sprite.
      *
-     * @param x initial x coordinate
-     * @param y initial y coordinate
-     * @param width width in pixels
-     * @param height height in pixels
-     * @param health starting health points
-     * @param spriteKey logical sprite identifier used by the view
+     * @param x coordinata orizzontale in pixel del mondo
+     * @param y coordinata verticale in pixel del mondo
+     * @param width larghezza in pixel
+     * @param height altezza in pixel
+     * @param health salute attuale
+     * @param spriteKey chiave logica dello sprite, senza immagine nel modello
      */
     protected Entity(double x, double y, int width, int height, int health, String spriteKey) {
         this.x = x;
         this.y = y;
         this.width = width;
         this.height = height;
-        this.health = health;
+        this.health = Math.max(0, health);
+        this.alive = this.health > 0;
         this.spriteKey = spriteKey;
     }
 
     /**
-     * @return current x coordinate
+     * Restituisce coordinata x corrente.
+     * @return coordinata x corrente
      */
     public double getX() {
         return x;
     }
 
     /**
-     * @return current y coordinate
+     * Restituisce coordinata y corrente.
+     * @return coordinata y corrente
      */
     public double getY() {
         return y;
     }
 
     /**
-     * Moves the entity to an absolute position.
+     * Sposta l'entità nella posizione assoluta indicata.
      *
-     * @param x new x coordinate
-     * @param y new y coordinate
+     * @param x coordinata orizzontale in pixel del mondo
+     * @param y coordinata verticale in pixel del mondo
      */
     public void setPosition(double x, double y) {
         this.x = x;
@@ -60,10 +60,10 @@ public abstract class Entity {
     }
 
     /**
-     * Applies a relative movement.
+     * Applica uno spostamento relativo.
      *
-     * @param dx horizontal delta in pixels
-     * @param dy vertical delta in pixels
+     * @param dx spostamento orizzontale
+     * @param dy spostamento verticale
      */
     public void translate(double dx, double dy) {
         x += dx;
@@ -71,42 +71,43 @@ public abstract class Entity {
     }
 
     /**
-     * @return width in pixels
+     * Restituisce larghezza in pixel.
+     * @return larghezza in pixel
      */
     public int getWidth() {
         return width;
     }
 
     /**
-     * @return height in pixels
+     * Restituisce altezza in pixel.
+     * @return altezza in pixel
      */
     public int getHeight() {
         return height;
     }
 
     /**
-     * @return current health points
+     * Restituisce salute corrente.
+     * @return salute corrente
      */
     public int getHealth() {
         return health;
     }
 
     /**
-     * Sets health and marks the entity dead when it reaches zero.
+     * Aggiorna la salute e lo stato vitale dell'entità.
      *
-     * @param health new health value
+     * @param health salute attuale
      */
     public void setHealth(int health) {
         this.health = Math.max(0, health);
-        if (this.health == 0) {
-            alive = false;
-        }
+        alive = this.health > 0;
     }
 
     /**
-     * Damages this entity.
+     * Sottrae il danno indicato alla salute.
      *
-     * @param amount damage amount in health points
+     * @param amount quantità da applicare
      */
     public void damage(int amount) {
         if (amount > 0) {
@@ -115,74 +116,72 @@ public abstract class Entity {
     }
 
     /**
-     * Restores health points while preserving alive state when health becomes
-     * positive.
+     * Ripristina la salute e riattiva l'entità se torna positiva.
      *
-     * @param amount amount to heal
+     * @param amount quantità da applicare
      */
     public void heal(int amount) {
         if (amount > 0) {
-            health += amount;
-            if (health > 0) {
-                alive = true;
-            }
+            setHealth(health + amount);
         }
     }
 
     /**
-     * @return {@code true} if the entity participates in gameplay
+     * Restituisce true se l'entità è attiva nel gioco.
+     * @return true se l'entità è attiva nel gioco
      */
     public boolean isAlive() {
         return alive;
     }
 
     /**
-     * Changes the alive flag.
+     * Cambia lo stato attivo; per i personaggi si usano normalmente danni e cure.
      *
-     * @param alive new alive flag
+     * @param alive indicatore di attività dell’entità
      */
     public void setAlive(boolean alive) {
         this.alive = alive;
     }
 
     /**
-     * @return logical sprite key
+     * Restituisce chiave logica dello sprite.
+     * @return chiave logica dello sprite
      */
     public String getSpriteKey() {
         return spriteKey;
     }
 
     /**
-     * Changes the sprite key used by the view.
+     * Cambia la chiave dello sprite usata dalla vista.
      *
-     * @param spriteKey new sprite key
+     * @param spriteKey chiave logica dello sprite, senza immagine nel modello
      */
     public void setSpriteKey(String spriteKey) {
         this.spriteKey = spriteKey;
     }
 
     /**
-     * @return collision rectangle in world coordinates
+     * Restituisce rettangolo di collisione nelle coordinate del gioco.
+     * @return rettangolo di collisione nelle coordinate del gioco
      */
     public Rectangle2D.Double getBounds() {
         return new Rectangle2D.Double(x, y, width, height);
     }
 
     /**
-     * Collision rectangle used by movement and interaction logic.
-     *
-     * @return rectangle in world coordinates
+     * Restituisce la hitbox usata per movimento e interazioni.
+     * @return la hitbox usata per movimento e interazioni
      */
     public Rectangle2D.Double getCollisionBounds() {
         return getBounds();
     }
 
     /**
-     * Collision rectangle anchored to an arbitrary candidate position.
+     * Calcola la hitbox che l'entità avrebbe nella posizione proposta.
      *
-     * @param candidateX candidate X
-     * @param candidateY candidate Y
-     * @return collision rectangle if the entity were at that coordinate
+     * @param candidateX coordinata orizzontale proposta
+     * @param candidateY coordinata verticale proposta
+     * @return calcola la hitbox che l'entità avrebbe nella posizione proposta
      */
     public Rectangle2D.Double getCollisionBounds(double candidateX, double candidateY) {
         Rectangle2D.Double bounds = getCollisionBounds();

@@ -1,16 +1,14 @@
 package jzelda.levels;
 
-/**
- * Logical tile categories used by collision and rendering.
- */
+/** Tipi di casella usati per collisioni e disegno. */
 public enum TileType {
-    /** Walkable floor. */
+    /** Pavimento attraversabile. */
     FLOOR(false),
-    /** Solid wall or obstacle. */
+    /** Muro o ostacolo. */
     WALL(true),
-    /** Closed door marker; it becomes an EXIT after its physical door opens. */
+    /** Porta chiusa: diventa attraversabile quando viene aperta. */
     DOOR_LOCKED(true),
-    /** Exit tile used to finish a level. */
+    /** Casella di uscita verso un'altra stanza. */
     EXIT(false);
 
     private final boolean blocked;
@@ -20,7 +18,8 @@ public enum TileType {
     }
 
     /**
-     * @return {@code true} when entities cannot pass through the tile
+     * Restituisce true se la casella impedisce il passaggio.
+     * @return true se la casella impedisce il passaggio
      */
     public boolean isBlocked() {
         return blocked;

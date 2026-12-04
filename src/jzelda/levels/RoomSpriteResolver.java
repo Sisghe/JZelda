@@ -5,7 +5,7 @@ import java.util.Locale;
 import java.util.Set;
 import jzelda.entities.Direction;
 
-/** Resolves room background sprite names from their canonical open-door suffix. */
+/** Costruisce il nome dello sprite di una stanza dalle porte aperte. */
 public final class RoomSpriteResolver {
     private static final Direction[] CANONICAL_ORDER = {
             Direction.UP, Direction.RIGHT, Direction.DOWN, Direction.LEFT
@@ -15,11 +15,12 @@ public final class RoomSpriteResolver {
     }
 
     /**
-     * Adds a newly opened direction to the state encoded in a room sprite name.
+     * Aggiunge una direzione aperta al nome dello sprite mantenendo un ordine stabile.
      *
-     * @param currentSpriteName current base or variant sprite name
-     * @param newlyOpenedDirection direction to add
-     * @return canonical resulting sprite name
+     * @param currentSpriteName nome dello sprite con le porte già aperte
+     * @param newlyOpenedDirection lato della porta appena aperta
+     * @return aggiunge una direzione aperta al nome dello sprite mantenendo un ordine stabile
+     * @throws IllegalArgumentException se i dati non rispettano il contratto o l’operazione delegata non riesce
      */
     public static String resolveSpriteAfterOpeningDoor(String currentSpriteName, Direction newlyOpenedDirection) {
         if (currentSpriteName == null || currentSpriteName.trim().isEmpty()) {
@@ -35,7 +36,12 @@ public final class RoomSpriteResolver {
         return buildSpriteName(baseRoomId, openDirections);
     }
 
-    /** Extracts directions encoded by the _open_ suffix. */
+    /**
+     * Legge le direzioni presenti nel suffisso _open_ del nome dello sprite e le raccoglie in un EnumSet, ignorando token non riconosciuti e ripetizioni.
+     *
+     * @param spriteName nome logico dello sprite di stanza
+     * @return legge le direzioni presenti nel suffisso _open_ del nome dello sprite e le raccoglie in un EnumSet, ignorando token non riconosciuti e ripetizioni
+     */
     public static EnumSet<Direction> extractOpenDirections(String spriteName) {
         if (spriteName == null) {
             return EnumSet.noneOf(Direction.class);
@@ -59,7 +65,13 @@ public final class RoomSpriteResolver {
         return directions;
     }
 
-    /** Builds a canonical sprite name from a base room id and open directions. */
+    /**
+     * Costruisce il nome dello sprite dall'identificativo della stanza e dalle direzioni aperte.
+     *
+     * @param baseRoomId identificativo della stanza senza suffisso delle porte
+     * @param openDirections lati aperti da includere nel nome immagine
+     * @return costruisce il nome dello sprite dall'identificativo della stanza e dalle direzioni aperte
+     */
     public static String buildSpriteName(String baseRoomId, Set<Direction> openDirections) {
         String base = baseRoomId == null ? "" : baseRoomId.trim().toLowerCase(Locale.ROOT);
         if (openDirections == null || openDirections.isEmpty()) {

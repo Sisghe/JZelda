@@ -10,11 +10,16 @@ import jzelda.controller.commands.NavigateMenuCommand;
 import jzelda.model.GameModel;
 import jzelda.persistence.Profile;
 
-/** State for profile selection and statistics display. */
+/** Mostra i profili disponibili e le loro statistiche. */
 public class ProfileSelectState implements GameState {
+    /**
+     * Prepara opzioni e messaggio della schermata ProfileSelectState quando GameModel.changeState la rende attiva.
+     *
+     * @param model modello su cui opera il componente
+     */
     @Override
     public void enter(GameModel model) {
-        List<String> options = model.getFacade().profiles().getProfiles().stream()
+        List<String> options = model.getServices().profiles().getProfiles().stream()
                 .map(profile -> profile.getNickname() + "  W:" + profile.getGamesWon() + " L:" + profile.getGamesLost()
                         + " Best:" + profile.getBestScore())
                 .collect(Collectors.toList());
@@ -25,23 +30,30 @@ public class ProfileSelectState implements GameState {
         model.setMessage("Seleziona profilo. Premi N per creare un nuovo nickname.");
     }
 
-    @Override
-    public void update(GameModel model, long deltaMs) {
-        // Static menu.
-    }
-
+    /**
+     * Interpreta i tipi di comando accettati da ProfileSelectState e delega al modello l’azione o la transizione corrispondente; gli altri comandi vengono ignorati.
+     *
+     * @param model modello su cui opera il componente
+     * @param command comando da interpretare nello stato corrente
+     */
     @Override
     public void handleCommand(GameModel model, InputCommand command) {
         if (command instanceof NavigateMenuCommand) {
             command.execute(model);
         } else if (command instanceof ConfirmCommand) {
-            Profile selected = model.getFacade().profiles().selectByIndex(model.getMenuIndex());
-            model.startNewGame(selected);
+            Profile selected = model.getServices().profiles().selectByIndex(model.getMenuIndex());
+            if (selected != null) {
+                model.changeState("AVATAR");
+            }
         } else if (command instanceof BackCommand) {
             model.changeState("MENU");
         }
     }
 
+    /**
+     * Restituisce l’identificativo del componente, usato per riconoscerlo e descriverlo.
+     * @return l’identificativo del componente, usato per riconoscerlo e descriverlo
+     */
     @Override
     public String getName() {
         return "PROFILE";

@@ -1,16 +1,13 @@
 package jzelda.items;
 
-/**
- * Factory Method creator for item instances used by maps and the shop.
- */
+/** Factory degli oggetti usati nelle mappe e nel negozio. */
 public class ItemFactory {
     /**
-     * Creates an item from a symbolic identifier.
+     * Crea un oggetto dal simbolo H, K, S, L, B o T; rifiuta i simboli sconosciuti.
      *
-     * @param code item code: {@code H}, {@code K}, {@code S}, {@code L},
-     *             {@code B} or {@code T}
-     * @return new item instance
-     * @throws IllegalArgumentException when the code is unknown
+     * @param code simbolo della mappa o codice del tasto, secondo il chiamante
+     * @return crea un oggetto dal simbolo H, K, S, L, B o T; rifiuta i simboli sconosciuti
+     * @throws IllegalArgumentException se i dati non rispettano il contratto o l’operazione delegata non riesce
      */
     public Item createItem(char code) {
         switch (code) {
@@ -32,10 +29,11 @@ public class ItemFactory {
     }
 
     /**
-     * Creates an item from a stable id.
+     * Crea un oggetto dal suo identificativo.
      *
-     * @param id item id
-     * @return new item instance
+     * @param id identificativo logico dell’oggetto
+     * @return crea un oggetto dal suo identificativo
+     * @throws IllegalArgumentException se i dati non rispettano il contratto o l’operazione delegata non riesce
      */
     public Item createById(String id) {
         if ("healing".equals(id)) {

@@ -1,0 +1,726 @@
+[
+  {
+    "path": "resources/audio/attack.wav",
+    "sha256": "d97b629ada31d97c81032d26a50bd54130057159d95cf3cfaccf316b936a09fc"
+  },
+  {
+    "path": "resources/audio/gameover.wav",
+    "sha256": "ad7a99ec779a94751b34caf9d046d4e22659ee96c80e3ee609d72d933c6f4305"
+  },
+  {
+    "path": "resources/audio/hit.wav",
+    "sha256": "74c44f107d01063f904a8c49ab5586374d6aa797957b8255b633b4db86da1b75"
+  },
+  {
+    "path": "resources/audio/levelcomplete.wav",
+    "sha256": "3621415992a5b78631f3d205f338fa2741eb192c529c546ecdc3cd134451518c"
+  },
+  {
+    "path": "resources/audio/menu.wav",
+    "sha256": "ecf4d5fd1cbdcf1404ad9a18af82f84ba8d1b8901092ebc84cfbd18bd2473c88"
+  },
+  {
+    "path": "resources/audio/purchase.wav",
+    "sha256": "0bd620ad8d514d8509ed2302128aaf9d24940501a33fe923d0213e2767289f3c"
+  },
+  {
+    "path": "resources/audio/rupee.wav",
+    "sha256": "2e2dba6b3c91505314d1571e69e5a67e9b16e817baf8846b9ee4c6f9f6431ad9"
+  },
+  {
+    "path": "resources/audio/victory.wav",
+    "sha256": "9afbebe12837f6479235bd8bdf2a1d15e2145f91c384281add8943f0fd79e3f9"
+  },
+  {
+    "path": "resources/images/characters/NPC_shop.png",
+    "sha256": "221eb2c28384a235b91c0dd2fcdf21dab115282a4fd69a778076892d3a6bd4ff"
+  },
+  {
+    "path": "resources/images/effects/fire_0.png",
+    "sha256": "a4796198158d6a8e22a6d2268ce0d0d94153fe4512f73960d037a707a08edf63"
+  },
+  {
+    "path": "resources/images/effects/fire_1.png",
+    "sha256": "64b019446eedbec47cd6d8c86ef47260456842f4d578c0e4d9189cd3e0c2a4e9"
+  },
+  {
+    "path": "resources/images/effects/fire_2.png",
+    "sha256": "7eb22527268ddf16ce11365ff29cc229a43082b7b100bff8d3a005e48902f726"
+  },
+  {
+    "path": "resources/images/effects/fire_3.png",
+    "sha256": "aef36bb25d5c6c532286687fef9456e68a2bbd5ee18e39ff72acc8d6e614ac11"
+  },
+  {
+    "path": "resources/images/effects/fire_4.png",
+    "sha256": "952e0a922d3419d94ec2ed87139ead3b958c7e5e249011adc112b0d664f8046f"
+  },
+  {
+    "path": "resources/images/effects/fire_5.png",
+    "sha256": "e19aa16d361b8756aa9a8905b05bc062df59687f9ed06ab0ccb97e8a45459084"
+  },
+  {
+    "path": "resources/images/enemies/mage/enemy_mage_down_0.png",
+    "sha256": "9b0e52ab1651bd98d08c36f0f54ad7dca16a528f11e8d6b8bd867b0bff87d3f7"
+  },
+  {
+    "path": "resources/images/enemies/mage/enemy_mage_down_1.png",
+    "sha256": "ef860c1de93f3b7baacb07e2a28bec0e8e9d5b7e18816f05a2c858eb5187405a"
+  },
+  {
+    "path": "resources/images/enemies/mage/enemy_mage_down_attack_0.png",
+    "sha256": "0dcaaee98a21cad3c1098ef939e2563c245a228eb30c2cb07b9daf2b3d19aa39"
+  },
+  {
+    "path": "resources/images/enemies/mage/enemy_mage_down_attack_1.png",
+    "sha256": "f8c7b13fa8c0a251ec2129f58d3ff622d08c6c30735953d92a1f0d62371669be"
+  },
+  {
+    "path": "resources/images/enemies/mage/enemy_mage_down_attack_2.png",
+    "sha256": "829e0740160e4f5b2e9fd8ad432aa983a5b73cdefa34c9dc7c63e78f515ebe12"
+  },
+  {
+    "path": "resources/images/enemies/mage/enemy_mage_down_attack_3.png",
+    "sha256": "c4f7fc2b7897be7986e553654f4f4afeb48d860c8a1df3df12874b218c7e3c0f"
+  },
+  {
+    "path": "resources/images/enemies/mage/enemy_mage_fireball_0.png",
+    "sha256": "ec0f88ad72d06c7a5f4bad08df2f83d79abd2531863e3107d4c3d704e1fe41f8"
+  },
+  {
+    "path": "resources/images/enemies/mage/enemy_mage_fireball_1.png",
+    "sha256": "2e5451b94e74f4943bdb3c705ee99323c88310ff9cf0e32a03e8563738f94b87"
+  },
+  {
+    "path": "resources/images/enemies/mage/enemy_mage_fireball_2.png",
+    "sha256": "637c6b0d7e9a69cb92a2fbb370abc6d82637a49a875efc3d1737717073a6e487"
+  },
+  {
+    "path": "resources/images/enemies/mage/enemy_mage_fireball_3.png",
+    "sha256": "00413196efcc7b660ae15620ff560208bb945f062eeccd2a53104d3ee751aa99"
+  },
+  {
+    "path": "resources/images/enemies/mage/enemy_mage_fireball_impact_0.png",
+    "sha256": "de9cf6c6cbfd286e546219b59aa40508dc2596b5173f4ccc37a48c1555333a53"
+  },
+  {
+    "path": "resources/images/enemies/mage/enemy_mage_fireball_impact_1.png",
+    "sha256": "6448435b6db11544af171f127f8d33515427a77ea549fe4d1a57b3f5f4941d86"
+  },
+  {
+    "path": "resources/images/enemies/mage/enemy_mage_fireball_impact_2.png",
+    "sha256": "c5a6b34aae6739f20e513ca4dfcae2771b0600109c2b14bfe2389a11254129bb"
+  },
+  {
+    "path": "resources/images/enemies/mage/enemy_mage_fireball_impact_3.png",
+    "sha256": "6910f3026b2b4b69f7ea8c52325e4b89991d5933ba6a18a6c4c049a735949635"
+  },
+  {
+    "path": "resources/images/enemies/mage/enemy_mage_idle_down.png",
+    "sha256": "34b13199d0f7156d6e6c0fb59ce33c5cc6bc7e97b2d7a48f051a64968ddd0a30"
+  },
+  {
+    "path": "resources/images/enemies/mage/enemy_mage_idle_left.png",
+    "sha256": "589cd6412c5d3c8c50308ebef6277571c1cb62e52318c0bac44605aeeb475e5f"
+  },
+  {
+    "path": "resources/images/enemies/mage/enemy_mage_idle_right.png",
+    "sha256": "f27d5a1eba534f9b6d2830e069c76daca16cca6d5cd51c2dd45576a7d14d885a"
+  },
+  {
+    "path": "resources/images/enemies/mage/enemy_mage_idle_up.png",
+    "sha256": "f740294df3f112e4e3accc5d595faaaf05f1564c24f22124e0317c55abbda628"
+  },
+  {
+    "path": "resources/images/enemies/mage/enemy_mage_left_0.png",
+    "sha256": "dcb3a58446933ac021fd9bdb97ca710f4869648cf1626eb9046b7c3c3dfef37f"
+  },
+  {
+    "path": "resources/images/enemies/mage/enemy_mage_left_1.png",
+    "sha256": "8f7570cc23676fc84bf885802edb026f02bc026a326610c9e70c2b664a99b53e"
+  },
+  {
+    "path": "resources/images/enemies/mage/enemy_mage_left_attack_0.png",
+    "sha256": "201fc636e30f8a69503156a6f83908b8baebb1cca353b9b50e69b66ecedf8d43"
+  },
+  {
+    "path": "resources/images/enemies/mage/enemy_mage_left_attack_1.png",
+    "sha256": "717b831b6c92ff14d5eae9740877a52f33f727048b202234cc236116ae8b20d4"
+  },
+  {
+    "path": "resources/images/enemies/mage/enemy_mage_left_attack_2.png",
+    "sha256": "ced6f8aa4b74aaae1872ef3ae0ae905ebac3eeaf8c21ebb2c53eb6ba3e0b966e"
+  },
+  {
+    "path": "resources/images/enemies/mage/enemy_mage_left_attack_3.png",
+    "sha256": "36d5bc783c9f1ea3e8a541a2a769380c251c1a291cf56d0ce16f6f5c5683891d"
+  },
+  {
+    "path": "resources/images/enemies/mage/enemy_mage_right_0.png",
+    "sha256": "4b91e1232a85f4fb5dbf8084bab13e0c1cc0404345c193373d48d9f782202bf5"
+  },
+  {
+    "path": "resources/images/enemies/mage/enemy_mage_right_1.png",
+    "sha256": "a20a02ade8aa969849b22c10bb57df184d301b12d41110c85e2c46c4a438fa93"
+  },
+  {
+    "path": "resources/images/enemies/mage/enemy_mage_right_attack_0.png",
+    "sha256": "1ef52bb6f8f2cf1c474171339c36a885fa51594c1230913057be2af421257ae5"
+  },
+  {
+    "path": "resources/images/enemies/mage/enemy_mage_right_attack_1.png",
+    "sha256": "1935782092a4f5c55333912a777807fe73d783900941705bd63a96d3169c9581"
+  },
+  {
+    "path": "resources/images/enemies/mage/enemy_mage_right_attack_2.png",
+    "sha256": "2e2ebe5cc91004de1a0126dfd20256bf11fae771ec99015a129e9e8c9dde1643"
+  },
+  {
+    "path": "resources/images/enemies/mage/enemy_mage_right_attack_3.png",
+    "sha256": "1a2f50de702ed34d49fd2e66869bb822d76adec1746f87f040e5e8fc80ce805a"
+  },
+  {
+    "path": "resources/images/enemies/mage/enemy_mage_teleport_0.png",
+    "sha256": "00ad3fa73f7982038820e5e27e0cc8eae54c06bd62da5c3f35e375b25b87c0dc"
+  },
+  {
+    "path": "resources/images/enemies/mage/enemy_mage_teleport_1.png",
+    "sha256": "190873b1010d662e52cf2e5fb9b33a264eb9c606cf084e257a35eeff8612775b"
+  },
+  {
+    "path": "resources/images/enemies/mage/enemy_mage_teleport_2.png",
+    "sha256": "b4aca6fc769652077e9df0f0a91bc0691e66093d71eb3ad5cee114088d6af88d"
+  },
+  {
+    "path": "resources/images/enemies/mage/enemy_mage_up_0.png",
+    "sha256": "735fdcbd4ef4ea299424ead9ce43262755ad6c5c9d978d6864e053febc1aa8ed"
+  },
+  {
+    "path": "resources/images/enemies/mage/enemy_mage_up_1.png",
+    "sha256": "f26442cd2e58a63f65658774f5d3155dc7ae95c60093797d3865f032b6abd342"
+  },
+  {
+    "path": "resources/images/enemies/mage/enemy_mage_up_attack_0.png",
+    "sha256": "2e5c7443e2f9082c5eff971b3b724efa883c38d7baac3bcf6a0a1770e5c43ab0"
+  },
+  {
+    "path": "resources/images/enemies/mage/enemy_mage_up_attack_1.png",
+    "sha256": "819a29162c69822243bd7dac0aae22d7b5131966bf221c2d6abc2cee14211ddd"
+  },
+  {
+    "path": "resources/images/enemies/mage/enemy_mage_up_attack_2.png",
+    "sha256": "285d4a522bc7359241b1a5d6e84577bb1a32711d94bff04ea81a4cce0b2b53d8"
+  },
+  {
+    "path": "resources/images/enemies/mage/enemy_mage_up_attack_3.png",
+    "sha256": "b3d05f3a0ef59232b11cd842af1a6949e78a1f0771c3a1338fd6be3ad8a66154"
+  },
+  {
+    "path": "resources/images/enemies/reaper/enemy_reaper_down_0.png",
+    "sha256": "3f66efc2fdd80923942dc0de8c6cfd048123527bf85955cd5f7aa89d0fa4b0cb"
+  },
+  {
+    "path": "resources/images/enemies/reaper/enemy_reaper_down_1.png",
+    "sha256": "d5a7fe3fc0bf2e45992d9f314c7fecddf39acea6f23c4e7114498aae0d64abf0"
+  },
+  {
+    "path": "resources/images/enemies/reaper/enemy_reaper_down_attack_0.png",
+    "sha256": "7ceb8430de9b441054e9cc03e6af83b2c9de96cde08570d514bb8062aa4fc841"
+  },
+  {
+    "path": "resources/images/enemies/reaper/enemy_reaper_down_attack_1.png",
+    "sha256": "727007a79ee623b94240e45b71ac20e97bf2633c69bb5cfd731fefb59ca94674"
+  },
+  {
+    "path": "resources/images/enemies/reaper/enemy_reaper_down_attack_2.png",
+    "sha256": "3775c185a8acc1c9a3f0b76c002999dcdb3cfde420dd9bdbbf71b408f1ae2ae8"
+  },
+  {
+    "path": "resources/images/enemies/reaper/enemy_reaper_down_attack_3.png",
+    "sha256": "e5da38a98c853aad40222a91f8b4cfa37648b9b5b71bcd4a0aebbdb4363a7184"
+  },
+  {
+    "path": "resources/images/enemies/reaper/enemy_reaper_down_attack_4.png",
+    "sha256": "6f3a4ffe5cfc0344885c909e22e4bf32bd4337a0fd13d7266ab75c86743cb659"
+  },
+  {
+    "path": "resources/images/enemies/reaper/enemy_reaper_down_attack_5.png",
+    "sha256": "9dabc941e95a297ac9ed8be9a68f14f466bfe9a57aa6ec121a5c3981ba18b702"
+  },
+  {
+    "path": "resources/images/enemies/reaper/enemy_reaper_down_attack_6.png",
+    "sha256": "3f66efc2fdd80923942dc0de8c6cfd048123527bf85955cd5f7aa89d0fa4b0cb"
+  },
+  {
+    "path": "resources/images/enemies/reaper/enemy_reaper_left_0.png",
+    "sha256": "adf3d9e9757057c5f9a72b98eb27d734b0be069aaea82b2e2a3b55b7b83f5bdf"
+  },
+  {
+    "path": "resources/images/enemies/reaper/enemy_reaper_left_1.png",
+    "sha256": "5416fb48118f37920f6063ab01ed5dbe60f1445152205b42b144237371313dc5"
+  },
+  {
+    "path": "resources/images/enemies/reaper/enemy_reaper_left_attack_0.png",
+    "sha256": "50d438845c054e5890cebbf00b8be94a2ba08427c1edc3a01f9e4b10e9cb193f"
+  },
+  {
+    "path": "resources/images/enemies/reaper/enemy_reaper_left_attack_1.png",
+    "sha256": "7d649b450770c305267609b4acd5c9a245fb9dd428ac1f52bcbd04b4db0aab9b"
+  },
+  {
+    "path": "resources/images/enemies/reaper/enemy_reaper_left_attack_2.png",
+    "sha256": "afaea87b74eaca58d89234e27607fa24a526da0984504221011e70bc000f87de"
+  },
+  {
+    "path": "resources/images/enemies/reaper/enemy_reaper_left_attack_3.png",
+    "sha256": "4ece8be408fcdf845f5b95fc07ea947233370b8a37186041e2cf1ba2d01d7149"
+  },
+  {
+    "path": "resources/images/enemies/reaper/enemy_reaper_left_attack_4.png",
+    "sha256": "f19fe8715c1b3d036c07fdd000e0a35709f13a4f1e2db7b879d17bd87c75c892"
+  },
+  {
+    "path": "resources/images/enemies/reaper/enemy_reaper_left_attack_5.png",
+    "sha256": "39cd4b3b7e891a6aa2750274b469d2388f61c3961484cc0514dcb404b379f777"
+  },
+  {
+    "path": "resources/images/enemies/reaper/enemy_reaper_left_attack_6.png",
+    "sha256": "d882f890c3e4b5b19efc60581ccc1f7f9f0408b5944be1ca33c6f2e87cb5a505"
+  },
+  {
+    "path": "resources/images/enemies/reaper/enemy_reaper_right_0.png",
+    "sha256": "1f95a9e8805445d176bb3650acf5b4c9ce7c78f3a8327b6e6f40ebaca0f15d88"
+  },
+  {
+    "path": "resources/images/enemies/reaper/enemy_reaper_right_1.png",
+    "sha256": "a219f0f2d8f61df3a5e52abde2668d680be2cfe4b7f6c34bfc9641b4f1e23d79"
+  },
+  {
+    "path": "resources/images/enemies/reaper/enemy_reaper_right_attack_0.png",
+    "sha256": "b5a242c01bb8d55173ceb7102504beb13e3be4bde576040fe179d3448d308b27"
+  },
+  {
+    "path": "resources/images/enemies/reaper/enemy_reaper_right_attack_1.png",
+    "sha256": "f76fceb1b27880cd203e340f917423b52998f16df8f3a6b84d882f58c549c7fa"
+  },
+  {
+    "path": "resources/images/enemies/reaper/enemy_reaper_right_attack_2.png",
+    "sha256": "cb78da67c5ea237b5acc0713b9cd432e053780916d337edd2572e1f517a6bae8"
+  },
+  {
+    "path": "resources/images/enemies/reaper/enemy_reaper_right_attack_3.png",
+    "sha256": "cbcfba38dbacffa4d294e5572f3836e6cb092cc596f75f43d732d58ec7830ff3"
+  },
+  {
+    "path": "resources/images/enemies/reaper/enemy_reaper_right_attack_4.png",
+    "sha256": "29239984478833df78bd08d9c0a09f81e57206a3db76a3af7c48d3bf4d41636f"
+  },
+  {
+    "path": "resources/images/enemies/reaper/enemy_reaper_right_attack_5.png",
+    "sha256": "aa6ba80ae1a8ef133047e636e6df13e75feb0c5a23e08c3d69d0ef1166eb2b54"
+  },
+  {
+    "path": "resources/images/enemies/reaper/enemy_reaper_right_attack_6.png",
+    "sha256": "2343acfe7d1e8a69f94364785df6d8f03d74e80dd7da92201d9edeacaea3eeb7"
+  },
+  {
+    "path": "resources/images/enemies/reaper/enemy_reaper_up_0.png",
+    "sha256": "96597a72be6aa377f9785adcb92818cafdec709659ce11ad83f1c8adb592f339"
+  },
+  {
+    "path": "resources/images/enemies/reaper/enemy_reaper_up_1.png",
+    "sha256": "1456e616f73b915f275bd211c9ef3c1447fa685f73df812a2d6e643354ab62a6"
+  },
+  {
+    "path": "resources/images/enemies/reaper/enemy_reaper_up_attack_0.png",
+    "sha256": "43c2a1093a46d99eb197ee16de170f2c4a8f73a7deb8839a69314e8265c89e4c"
+  },
+  {
+    "path": "resources/images/enemies/reaper/enemy_reaper_up_attack_1.png",
+    "sha256": "8bb844844a4fec9ebf1c162004d8cee469177e443a7985de191217f8d77dc9b6"
+  },
+  {
+    "path": "resources/images/enemies/reaper/enemy_reaper_up_attack_2.png",
+    "sha256": "e56fd1461b3b61e87e8380ac7034e78498bf6e66efc92d80fbebd7d6bc822207"
+  },
+  {
+    "path": "resources/images/enemies/reaper/enemy_reaper_up_attack_3.png",
+    "sha256": "036e693863e73b14f0f40f39a467329360e9aa20e9b664112b3a16ef7a269bf2"
+  },
+  {
+    "path": "resources/images/enemies/reaper/enemy_reaper_up_attack_4.png",
+    "sha256": "9556291e573c78be9a43a04a44e5f36b25fd72576689ae760bb4fbb24b0ee3e3"
+  },
+  {
+    "path": "resources/images/enemies/reaper/enemy_reaper_up_attack_5.png",
+    "sha256": "43c2a1093a46d99eb197ee16de170f2c4a8f73a7deb8839a69314e8265c89e4c"
+  },
+  {
+    "path": "resources/images/enemies/reaper/enemy_reaper_up_attack_6.png",
+    "sha256": "96597a72be6aa377f9785adcb92818cafdec709659ce11ad83f1c8adb592f339"
+  },
+  {
+    "path": "resources/images/items/item_coin.png",
+    "sha256": "e4a18568e62d36618d923a947cb0802893ec6c42da5511904bc1d6af8a92b2e1"
+  },
+  {
+    "path": "resources/images/items/item_heal.png",
+    "sha256": "f193af6625992091f8d91e37f71e347041c16576b4e8e0299a30dd8a9b6a7e94"
+  },
+  {
+    "path": "resources/images/items/item_key.png",
+    "sha256": "2318a9e021767e1467cb45be7d3fb638cfb92ac50eecf28ee001ebfda98bd785"
+  },
+  {
+    "path": "resources/images/items/item_life.png",
+    "sha256": "eb9a1cc778083f30e2becba176c64cb6adac37f196615fa352aa815bf9113e31"
+  },
+  {
+    "path": "resources/images/items/item_shield.png",
+    "sha256": "fa07f854bef62b285eb5e2d287680ad5a83e93ea4ca81279e62dc1f6ec45644c"
+  },
+  {
+    "path": "resources/images/items/item_speed.png",
+    "sha256": "6fcaaddf08b513c480067ee7751b68ee6975cf344556095bc887b5c40fa35f3b"
+  },
+  {
+    "path": "resources/images/items/item_sword.png",
+    "sha256": "ac8f9accf16e0d43962e61825d3380b007ec0fb83d8d5c5f2a21f8ddb25ac633"
+  },
+  {
+    "path": "resources/images/player/player_down_0.png",
+    "sha256": "68e444fa729c8aec4fd72748e22d308673a94a601345ab1550f8607633eb6a5a"
+  },
+  {
+    "path": "resources/images/player/player_down_1.png",
+    "sha256": "bd2e601839907363cfb5cb032ffb3ec8e4fed9d12f8a0c9e2f869469c0eab379"
+  },
+  {
+    "path": "resources/images/player/player_down_attack_sword_0.png",
+    "sha256": "c5fda430402460ed6950b741baed21b96b281d1e699a58939aa5e920b759e360"
+  },
+  {
+    "path": "resources/images/player/player_down_attack_sword_1.png",
+    "sha256": "919412076ff357f3a1272e3d5ebea8ed191a05851571ad28838bba886710a189"
+  },
+  {
+    "path": "resources/images/player/player_down_attack_sword_2.png",
+    "sha256": "5eccaec710be85f1fd94ff429813dd9066d54e1b640155e08aeb5429ffbd2552"
+  },
+  {
+    "path": "resources/images/player/player_down_attack_sword_3.png",
+    "sha256": "919412076ff357f3a1272e3d5ebea8ed191a05851571ad28838bba886710a189"
+  },
+  {
+    "path": "resources/images/player/player_down_attack_sword_4.png",
+    "sha256": "c5fda430402460ed6950b741baed21b96b281d1e699a58939aa5e920b759e360"
+  },
+  {
+    "path": "resources/images/player/player_down_attack_unarmed_0.png",
+    "sha256": "be64748cb4b0e2c5e8cf33c08dc4717e35e3ab6608eda12ea67d27091a8fcd34"
+  },
+  {
+    "path": "resources/images/player/player_down_attack_unarmed_1.png",
+    "sha256": "cb623da156da562324877bbbe3481df91e7bc53ec912296f6ff949e3414c4995"
+  },
+  {
+    "path": "resources/images/player/player_down_shield_0.png",
+    "sha256": "c365de931f31fbe75226370db1552815968d61136d70482cc8057e63d546e464"
+  },
+  {
+    "path": "resources/images/player/player_down_shield_1.png",
+    "sha256": "018cf00771c2e526f0438b2655358809436f566e933a0938aa5468c1285616dc"
+  },
+  {
+    "path": "resources/images/player/player_left_0.png",
+    "sha256": "863201d7700b16518505c0c4d7b41ae4434cb86d55b8a38e4dd41605d02713b6"
+  },
+  {
+    "path": "resources/images/player/player_left_1.png",
+    "sha256": "c4103a001075359400c3ab1aeb7f91c14ad212d3a2467740df503c1fee4cbebe"
+  },
+  {
+    "path": "resources/images/player/player_left_attack_sword_0.png",
+    "sha256": "d23184cd886e624b2d288fc6fe34be7246d2a1d13994e24d9cca1769b32962d3"
+  },
+  {
+    "path": "resources/images/player/player_left_attack_sword_1.png",
+    "sha256": "6773c779d19b5b706ce40650d2aef5dd8a83c372e4736daadf22655f2f6a93f1"
+  },
+  {
+    "path": "resources/images/player/player_left_attack_sword_2.png",
+    "sha256": "f8b8107d6db42519a46efe87383baf3c86cf8330d711e86fe9c0049fed429654"
+  },
+  {
+    "path": "resources/images/player/player_left_attack_sword_3.png",
+    "sha256": "6773c779d19b5b706ce40650d2aef5dd8a83c372e4736daadf22655f2f6a93f1"
+  },
+  {
+    "path": "resources/images/player/player_left_attack_sword_4.png",
+    "sha256": "d23184cd886e624b2d288fc6fe34be7246d2a1d13994e24d9cca1769b32962d3"
+  },
+  {
+    "path": "resources/images/player/player_left_attack_unarmed_0.png",
+    "sha256": "9816be10af00cc9d4e37e4a955f25c44a34fb35ad8fec05ed4408696401a9724"
+  },
+  {
+    "path": "resources/images/player/player_left_attack_unarmed_1.png",
+    "sha256": "0e022b91ca39a79fabf2217bfbeea26f7cf51e74161274e9d038a7aea329937d"
+  },
+  {
+    "path": "resources/images/player/player_left_shield_0.png",
+    "sha256": "dee62e89ffe0a8906fe002db934bfa99f919fb9c7db6137259153eb1cc6ea4da"
+  },
+  {
+    "path": "resources/images/player/player_left_shield_1.png",
+    "sha256": "549d8d99cf6d35abbc926c46eec27c763afcf7cfa8c2c11230f533134039c9a4"
+  },
+  {
+    "path": "resources/images/player/player_right_0.png",
+    "sha256": "4d485c5bffccbbf8937f83de248840cc79b06ae0f94a1f9dc8fc38d31cc11926"
+  },
+  {
+    "path": "resources/images/player/player_right_1.png",
+    "sha256": "bc15fd4c149544d10c35425dec7dc4627cc5e5521beb671b4012e2bf8523e064"
+  },
+  {
+    "path": "resources/images/player/player_right_attack_sword_0.png",
+    "sha256": "2130009d355882720947dc6c239a8f19ffe6a40a53bc565c5b39cd2099530318"
+  },
+  {
+    "path": "resources/images/player/player_right_attack_sword_1.png",
+    "sha256": "27a5b420305189032245322a0c1a181dd3903045642e89e781020d25719a929b"
+  },
+  {
+    "path": "resources/images/player/player_right_attack_sword_2.png",
+    "sha256": "4d8322101e4c0ca612ebc9089816bcfb2687f5f516919879ec4048f47ac1ab03"
+  },
+  {
+    "path": "resources/images/player/player_right_attack_sword_3.png",
+    "sha256": "27a5b420305189032245322a0c1a181dd3903045642e89e781020d25719a929b"
+  },
+  {
+    "path": "resources/images/player/player_right_attack_sword_4.png",
+    "sha256": "2130009d355882720947dc6c239a8f19ffe6a40a53bc565c5b39cd2099530318"
+  },
+  {
+    "path": "resources/images/player/player_right_attack_unarmed_0.png",
+    "sha256": "4355c0ed8149380411a1ce078dcbdddacb92a73a9a8f988abeeac0d638e0b20b"
+  },
+  {
+    "path": "resources/images/player/player_right_attack_unarmed_1.png",
+    "sha256": "067d7297f63786ab3c83793c685f3ddc02bd1b746ba86f9cd577f5794b632e49"
+  },
+  {
+    "path": "resources/images/player/player_right_shield_0.png",
+    "sha256": "d8a28babfa4a48a04a22d0d900cf97057712c8dc1d9ab3e63a13fbe1ff5b7e26"
+  },
+  {
+    "path": "resources/images/player/player_right_shield_1.png",
+    "sha256": "9ee87a4f12c33f5d94cb51b6ec4d1039c18dd3cb1f3dff0df6e7aac43789b0e6"
+  },
+  {
+    "path": "resources/images/player/player_up_0.png",
+    "sha256": "4211536f62398830d41d98caedadf91bfe37ce9c892abb8ecc9e583db7a4f2af"
+  },
+  {
+    "path": "resources/images/player/player_up_1.png",
+    "sha256": "a78d976b9429dc2a16b733ed409ecc5a9ac3186a5889f0a53614c80fa9b8dda7"
+  },
+  {
+    "path": "resources/images/player/player_up_attack_sword_0.png",
+    "sha256": "d6072ef0e9829c4170dcdfd5ea8d22eb9b31a33b20c1c34e8eaeb61345a704a0"
+  },
+  {
+    "path": "resources/images/player/player_up_attack_sword_1.png",
+    "sha256": "4b2663f18f854f6e77c0763da222badb923ca7d33bc9c9cc829598fd0805dcff"
+  },
+  {
+    "path": "resources/images/player/player_up_attack_sword_2.png",
+    "sha256": "7da3b86d4a182d3d2355ff37950b4fce0b9f9444a6fbd314013f0007e69695e1"
+  },
+  {
+    "path": "resources/images/player/player_up_attack_sword_3.png",
+    "sha256": "4b2663f18f854f6e77c0763da222badb923ca7d33bc9c9cc829598fd0805dcff"
+  },
+  {
+    "path": "resources/images/player/player_up_attack_sword_4.png",
+    "sha256": "d6072ef0e9829c4170dcdfd5ea8d22eb9b31a33b20c1c34e8eaeb61345a704a0"
+  },
+  {
+    "path": "resources/images/player/player_up_attack_unarmed_0.png",
+    "sha256": "9ae048388441f9b9d34f195b160fecc26e5c48519c86d112d619b2afee5d0ee7"
+  },
+  {
+    "path": "resources/images/player/player_up_attack_unarmed_1.png",
+    "sha256": "86b0f5c27d6526340d79b5fa47dbdfdfe0388dd4a8b9762447806382aee9b8ee"
+  },
+  {
+    "path": "resources/images/rooms/level1/level1_r0_c2.png",
+    "sha256": "79f500050fc016a4bedac8fa22cc9886a1df14463b2503b883cdc5290c7a8979"
+  },
+  {
+    "path": "resources/images/rooms/level1/level1_r0_c3.png",
+    "sha256": "81e8b244b6dbe607a7dac4a3f43ad469fc2634b9ff41b443e16514b86d2cec77"
+  },
+  {
+    "path": "resources/images/rooms/level1/level1_r0_c3_open_left.png",
+    "sha256": "6a98deeae1d35b6cd4bbe244715e11bee02ebc92bc40440d5e795e3a56c567bb"
+  },
+  {
+    "path": "resources/images/rooms/level1/level1_r1_c0.png",
+    "sha256": "1f048bd37a3b3181b9d512aa19ea823f6f136735f91b56b1310570560d2cbdce"
+  },
+  {
+    "path": "resources/images/rooms/level1/level1_r1_c1.png",
+    "sha256": "896c1581fd5e8746cf2dd3bd6826eb44672ea049988c60a491fb582e5913c708"
+  },
+  {
+    "path": "resources/images/rooms/level1/level1_r1_c1_open_down.png",
+    "sha256": "76a862cd7e297120b7ba2d35f8aa4beb05a8073cb5568187a6169d1715aba6b2"
+  },
+  {
+    "path": "resources/images/rooms/level1/level1_r1_c1_open_down_left.png",
+    "sha256": "a7847497ad45fb843a63f39762871ad13ec00551c8e590a05a32c4938a5f60bf"
+  },
+  {
+    "path": "resources/images/rooms/level1/level1_r1_c1_open_left.png",
+    "sha256": "655d4fbce96b61fa7db20e972f483087c47546f96da15c305cbc1ed5899932dd"
+  },
+  {
+    "path": "resources/images/rooms/level1/level1_r1_c2.png",
+    "sha256": "7ce0918b1a352c41dce62e88432d1fcbed7cc36109cdbaacfe0729d05fc7811f"
+  },
+  {
+    "path": "resources/images/rooms/level1/level1_r1_c2_open_down.png",
+    "sha256": "3635915314a62f0b6837ec176d49fd8d696174a1221a5dc1966cd68202d7f800"
+  },
+  {
+    "path": "resources/images/rooms/level1/level1_r1_c3.png",
+    "sha256": "4082ab1752b78f18d0727a389b4af555e1794fa6c81fac58caf50e625b087a71"
+  },
+  {
+    "path": "resources/images/rooms/level1/level1_r2_c1.png",
+    "sha256": "8d7f51364a376c54ea344f5ee3076efb3a10801f6c3354b05a7a43f63af3010b"
+  },
+  {
+    "path": "resources/images/rooms/level1/level1_r2_c1_open_up.png",
+    "sha256": "d6ac7afb06a5e6110810fc2c1813fd6a52c687235239e59c06fd84e07c05f35a"
+  },
+  {
+    "path": "resources/images/rooms/level1/level1_r2_c2.png",
+    "sha256": "17f8a20f681599413a8d47431f9da71908939ef5bbe2b18b484520e69210f9b0"
+  },
+  {
+    "path": "resources/images/rooms/level1/level1_r2_c2_open_up.png",
+    "sha256": "50658b6a60ca59436d274153233f701284555c3ad5c53c17cd0030c2f4305cd2"
+  },
+  {
+    "path": "resources/images/rooms/level1/level1_r2_c3.png",
+    "sha256": "ed1092dd3096a4278923052dfc63a8a68052e09eaad138c4311db810dc5c4f2a"
+  },
+  {
+    "path": "resources/images/ui/x1.png",
+    "sha256": "a7ea2da299c4ca5d90fa33b3a7e0e125199cd23ebb0870f518502c31d39bab2d"
+  },
+  {
+    "path": "resources/images/ui/x2.png",
+    "sha256": "def6aed6c725ce0abebc2eda9d8c1c74b3c3c7105a01f027e51d0a99539f4dea"
+  },
+  {
+    "path": "resources/images/ui/x3.png",
+    "sha256": "9165e87ab02485065a4bda6f8df3f10e745db74f7697d550b902b67b0c43e346"
+  },
+  {
+    "path": "resources/maps/level1_r0_c2.map",
+    "sha256": "86e651580dd323b6c2528a3e3033fd9e0d72cf9cfa4dfcece8d40547dcd50412"
+  },
+  {
+    "path": "resources/maps/level1_r0_c2.properties",
+    "sha256": "cd5c79fdd549f69c5548fb07910c5a7887642dae192c9fbf821104e5da79e411"
+  },
+  {
+    "path": "resources/maps/level1_r0_c3.map",
+    "sha256": "6c931112b53b717b950dffed89c5165516f3172534cf4b970ea49256fb5ecb67"
+  },
+  {
+    "path": "resources/maps/level1_r0_c3.properties",
+    "sha256": "61867b84610366c9882f34d6d28de9b2d2bcc073ba495e131a291ecdb38c2058"
+  },
+  {
+    "path": "resources/maps/level1_r1_c0.map",
+    "sha256": "ddbd7abe027f3377cf65004800a58134bacfbacda5d904b21cbd7cac2a21b1cb"
+  },
+  {
+    "path": "resources/maps/level1_r1_c0.properties",
+    "sha256": "0c24b320a6301a5828bf9a8f1a6b5a97eac81a97ee3aed616a72b887475ac216"
+  },
+  {
+    "path": "resources/maps/level1_r1_c1.map",
+    "sha256": "b4f4b418472bf6e4f19082092949096a857d8d63ba48b0c17d41814a286ab9d1"
+  },
+  {
+    "path": "resources/maps/level1_r1_c1.properties",
+    "sha256": "db3e9908fa367478db6d2739a64dcb527ab665ef595b8faf16ce79e715194fbb"
+  },
+  {
+    "path": "resources/maps/level1_r1_c2.map",
+    "sha256": "fa2885641967a1ceb2d09befd5effb24842d06db58448d915b6cb4202a96af18"
+  },
+  {
+    "path": "resources/maps/level1_r1_c2.properties",
+    "sha256": "541ea751290d6acc8ac8dbaa91e3c072ac13005afcee93371d6cc07d6438586e"
+  },
+  {
+    "path": "resources/maps/level1_r1_c3.map",
+    "sha256": "4a0dfc15617c4e3c086d49e426a567c99edf842e8b24b6030584194f79691c55"
+  },
+  {
+    "path": "resources/maps/level1_r1_c3.properties",
+    "sha256": "46fe36b20fa3075b615007c0a36f74655a0c4879d6c97acf6789a09083f3d329"
+  },
+  {
+    "path": "resources/maps/level1_r2_c1.map",
+    "sha256": "e03d339e872eb5d9991fa7b3177060fb27e0db0c125bb8a6a9986f722641ca46"
+  },
+  {
+    "path": "resources/maps/level1_r2_c1.properties",
+    "sha256": "24bd1788d2f854061ec5b0ac362a489c57a8330c4b6027df1f218590dc0cd39b"
+  },
+  {
+    "path": "resources/maps/level1_r2_c2.map",
+    "sha256": "a479954e9352dde77a620e8326a771ea2cd002a2ceac2a2ac1cea79347190b07"
+  },
+  {
+    "path": "resources/maps/level1_r2_c2.properties",
+    "sha256": "9456d8844838fd1e8d54c92332676cdd3f47dae8ad5ab3ae4f5541f6bd147b97"
+  },
+  {
+    "path": "resources/maps/level1_r2_c3.map",
+    "sha256": "530a21a5c2bab06a3452b5cd1fb644705c28ec0dc0f88fbc26e612d5b972bb4b"
+  },
+  {
+    "path": "resources/maps/level1_r2_c3.properties",
+    "sha256": "b961f88d1689bb5aec2af945915113e2669c0df5cdab99d1e774fcab55af6586"
+  },
+  {
+    "path": "resources/maps/level1/dungeon.properties",
+    "sha256": "4f9edf1979570f975894377bbc4a81d9589dff115830472603ba507d348d3507"
+  },
+  {
+    "path": "resources/profiles/leaderboard.csv",
+    "sha256": "e94b29143165993ba3ed7385e8f8cba7211a8e8aea4bae0686777f6d3f5ab8a3"
+  },
+  {
+    "path": "resources/profiles/profiles.csv",
+    "sha256": "895110edf2f561e58b165d36601d42214cf7cbd00087c2c1fe65f069bbdb923b"
+  },
+  {
+    "path": "resources/saves/profilo-6369616f.properties",
+    "sha256": "ea31836cdab52ed31c45f3adf822da4c3bca902a1fd989f60dd8109465ebdf7c"
+  },
+  {
+    "path": "resources/saves/profilo-6d6175726f.properties",
+    "sha256": "38218a53f8624f79f2690d43b4135920c4c55e6f4281bd5fba3c8d0ebcddd198"
+  }
+]

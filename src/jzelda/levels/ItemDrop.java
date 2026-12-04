@@ -4,9 +4,7 @@ import java.awt.geom.Rectangle2D;
 
 import jzelda.items.Item;
 
-/**
- * Item positioned inside a level map.
- */
+/** Oggetto raccoglibile collocato nella mappa. */
 public class ItemDrop {
     private final Item item;
     private final double x;
@@ -14,11 +12,11 @@ public class ItemDrop {
     private boolean collected;
 
     /**
-     * Creates a map item drop.
+     * Colloca un oggetto nelle coordinate indicate.
      *
-     * @param item item definition
-     * @param x x coordinate
-     * @param y y coordinate
+     * @param item oggetto raccoglibile o acquistabile
+     * @param x coordinata orizzontale in pixel del mondo
+     * @param y coordinata verticale in pixel del mondo
      */
     public ItemDrop(Item item, double x, double y) {
         this.item = item;
@@ -27,42 +25,47 @@ public class ItemDrop {
     }
 
     /**
-     * @return contained item
+     * Restituisce oggetto contenuto.
+     * @return oggetto contenuto
      */
     public Item getItem() {
         return item;
     }
 
     /**
-     * @return x coordinate
+     * Restituisce coordinata x.
+     * @return coordinata x
      */
     public double getX() {
         return x;
     }
 
     /**
-     * @return y coordinate
+     * Restituisce coordinata y.
+     * @return coordinata y
      */
     public double getY() {
         return y;
     }
 
     /**
-     * @return collision bounds
+     * Restituisce rettangolo di collisione.
+     * @return rettangolo di collisione
      */
     public Rectangle2D.Double getBounds() {
         return new Rectangle2D.Double(x + 4, y + 4, 24, 24);
     }
 
     /**
-     * @return {@code true} once the item has been collected
+     * Restituisce true se l'oggetto è stato raccolto.
+     * @return true se l'oggetto è stato raccolto
      */
     public boolean isCollected() {
         return collected;
     }
 
     /**
-     * Marks the item as collected.
+     * Segna l'oggetto come raccolto.
      */
     public void collect() {
         collected = true;

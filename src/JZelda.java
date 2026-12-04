@@ -2,23 +2,17 @@ import javax.swing.SwingUtilities;
 
 import jzelda.app.GameLauncher;
 
-/**
- * Entry point of the JZelda project.
- * <p>
- * The class intentionally remains in the default package so that it can be
- * launched easily from Eclipse by selecting {@code JZelda.main}. The rest of
- * the application is organized in named packages under {@code jzelda.*}.
- */
+/** Avvio del gioco: JZelda resta nel package predefinito per essere eseguibile da Eclipse. */
 public final class JZelda {
 
     private JZelda() {
-        // Utility class: no instances.
+        // Questa classe contiene solo metodi statici.
     }
 
     /**
-     * Starts the Swing application on the Event Dispatch Thread.
+     * Avvia Swing sul thread degli eventi.
      *
-     * @param args command line arguments, currently ignored
+     * @param args argomenti della riga di comando; non usati dal gioco
      */
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> new GameLauncher().start());

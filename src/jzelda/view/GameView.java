@@ -5,64 +5,65 @@ import javax.swing.JFrame;
 import javax.swing.JOptionPane;
 import javax.swing.WindowConstants;
 import jzelda.model.GameModel;
-import jzelda.patterns.ModelEvent;
-import jzelda.patterns.ModelObserver;
+import jzelda.model.ModelEvent;
+import jzelda.model.ModelObserver;
 
-/**
- * Swing frame in the MVC View role. It observes the model and repaints the game
- * panel when state changes, but it does not implement gameplay rules.
- */
+/** Finestra Swing: osserva il modello e aggiorna il pannello quando cambia lo stato. */
 public class GameView extends JFrame implements ModelObserver {
     private static final long serialVersionUID = 1L;
     private final GamePanel panel;
 
     /**
-     * Creates the main game window.
+     * Crea la finestra principale del gioco.
      *
-     * @param model model to display
+     * @param model modello su cui opera il componente
      */
     public GameView(GameModel model) {
-    super("JZelda - Retro Adventure");
+        super("JZelda - Retro Adventure");
 
-    this.panel = new GamePanel(model);
+        this.panel = new GamePanel(model);
 
-    setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
-    setLayout(new BorderLayout());
+        setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
+        setLayout(new BorderLayout());
 
-    setResizable(true);
+        setResizable(true);
 
-    add(panel, BorderLayout.CENTER);
-    pack();
+        add(panel, BorderLayout.CENTER);
+        pack();
 
-    setMinimumSize(getSize());
-    setLocationRelativeTo(null);
-}
+        setMinimumSize(getSize());
+        setLocationRelativeTo(null);
+    }
 
+    /**
+     * Richiede repaint al pannello quando riceve un evento Observer. Swing pianifica il disegno sull’EDT; la vista non esegue regole del gioco.
+     *
+     * @param event evento ricevuto dal sistema di notifica
+     */
     @Override
     public void onModelChanged(ModelEvent event) {
         panel.repaint();
     }
 
     /**
-     * Requests keyboard focus for the game panel.
+     * Assegna il focus della tastiera al pannello.
      */
     public void focusGame() {
         panel.requestFocusInWindow();
     }
 
     /**
-     * Adds a controller as key listener to the game panel.
+     * Collega il controller agli eventi della tastiera.
      *
-     * @param listener controller key listener
+     * @param listener destinatario degli eventi della tastiera
      */
     public void addGameKeyListener(java.awt.event.KeyListener listener) {
         panel.addKeyListener(listener);
     }
 
     /**
-     * Prompts the user for a nickname when creating a profile.
-     *
-     * @return nickname or {@code null} when cancelled
+     * Chiede il nickname; restituisce null se l'utente annulla.
+     * @return chiede il nickname; restituisce null se l'utente annulla
      */
     public String promptForProfileNickname() {
         return JOptionPane.showInputDialog(this, "Inserisci nickname profilo:", "Nuovo profilo",

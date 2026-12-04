@@ -2,21 +2,18 @@ package jzelda.persistence;
 
 import java.util.List;
 
-/**
- * DAO abstraction for profile persistence.
- */
+/** Interfaccia del repository dei profili. */
 public interface ProfileRepository {
     /**
-     * Loads profiles from storage.
-     *
-     * @return loaded profiles
+     * Carica i profili dal file.
+     * @return carica i profili dal file
      */
     List<Profile> loadProfiles();
 
     /**
-     * Saves all profiles to storage.
+     * Salva tutti i profili.
      *
-     * @param profiles profiles to save
+     * @param profiles elenco dei profili da conservare
      */
     void saveProfiles(List<Profile> profiles);
 }

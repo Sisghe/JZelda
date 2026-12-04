@@ -2,19 +2,18 @@ package jzelda.controller.commands;
 
 import jzelda.model.GameModel;
 
-/**
- * Command pattern abstraction for keyboard actions.
- */
+/** Interfaccia del pattern Command per le azioni della tastiera. */
 public interface InputCommand {
     /**
-     * Executes the command against the model.
+     * Esegue il comando sul modello.
      *
-     * @param model model to update
+     * @param model modello su cui opera il componente
      */
     void execute(GameModel model);
 
     /**
-     * @return human-readable command name
+     * Restituisce nome del comando.
+     * @return nome del comando
      */
     String getName();
 }

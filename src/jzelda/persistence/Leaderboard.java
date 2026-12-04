@@ -1,59 +1,70 @@
 package jzelda.persistence;
 
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
-import java.util.List;
+import java.util.*;
 import java.util.stream.Collectors;
 
-/**
- * Leaderboard service. It uses Java Stream pipelines to filter, sort and select
- * top results.
- */
+/** Gestisce la classifica usando Stream per filtrare e ordinare i risultati. */
 public class Leaderboard {
     private final LeaderboardRepository repository;
     private final List<ScoreEntry> entries = new ArrayList<>();
 
     /**
-     * Creates a leaderboard and loads existing entries.
+     * Crea la classifica e carica i risultati esistenti.
      *
-     * @param repository leaderboard DAO
+     * @param repository archivio delegato alla lettura e scrittura
      */
     public Leaderboard(LeaderboardRepository repository) {
         this.repository = repository;
         load();
     }
 
-    /** Loads entries from persistence. */
+    /**
+     * Carica i risultati dal repository.
+     */
     public final void load() {
         entries.clear();
         entries.addAll(repository.loadEntries());
     }
 
-    /** Saves entries to persistence. */
+    /**
+     * Salva i risultati nel repository.
+     */
     public void save() {
         repository.saveEntries(entries);
     }
 
     /**
-     * Adds a finished run entry and persists it.
+     * Aggiunge alla classifica il risultato di una partita conclusa.
      *
-     * @param nickname profile nickname
-     * @param score final score
-     * @param levelReached reached level
-     * @param victory whether the run was won
+     * @param nickname nome del profilo
+     * @param score punteggio non negativo
+     * @param levelReached numero di stanze visitate nella partita
+     * @param victory true per vittoria, false per sconfitta
      */
     public void addEntry(String nickname, int score, int levelReached, boolean victory) {
-        entries.add(new ScoreEntry(nickname, score, levelReached, victory, LocalDateTime.now()));
+        addEntry(nickname, score, levelReached, victory, "link");
+    }
+
+    /**
+     * Registra anche l'avatar scelto per questa partita.
+     *
+     * @param nickname nome del profilo
+     * @param score punteggio non negativo
+     * @param levelReached numero di stanze visitate nella partita
+     * @param victory true per vittoria, false per sconfitta
+     * @param avatar identificativo dell’immagine del profilo
+     */
+    public void addEntry(String nickname, int score, int levelReached, boolean victory, String avatar) {
+        entries.add(new ScoreEntry(nickname, score, levelReached, victory, LocalDateTime.now(), avatar));
         save();
     }
 
     /**
-     * Returns top scores sorted descending, using filter/sorted/limit/collect.
+     * Restituisce i migliori punteggi usando filter, sorted, limit e collect.
      *
-     * @param limit maximum number of entries
-     * @return top score entries
+     * @param limit numero massimo di risultati
+     * @return i migliori punteggi usando filter, sorted, limit e collect
      */
     public List<ScoreEntry> topScores(int limit) {
         return entries.stream().filter(entry -> entry.getScore() >= 0)
@@ -62,16 +73,10 @@ public class Leaderboard {
     }
 
     /**
-     * @return best score value or zero when the leaderboard is empty
-     */
-    public int bestScore() {
-        return entries.stream().map(ScoreEntry::getScore).max(Integer::compareTo).orElse(0);
-    }
-
-    /**
-     * @return immutable copy of all entries
+     * Restituisce copia non modificabile di tutte le voci.
+     * @return copia non modificabile di tutte le voci
      */
     public List<ScoreEntry> getEntries() {
-        return Collections.unmodifiableList(entries);
+        return Collections.unmodifiableList(new ArrayList<>(entries));
     }
 }

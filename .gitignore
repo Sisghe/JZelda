@@ -3,6 +3,7 @@ bin/
 *.class
 
 # Output generati
+.refactoring-backups/
 out/
 build/
 target/
@@ -29,6 +30,7 @@ Thumbs.db
 # Salvataggi runtime - lascia commentato se vuoi pushare i CSV iniziali
 # resources/profiles/profiles.csv
 # resources/profiles/leaderboard.csv
+resources/saves/
 .continue/
 *.jar
 *.bak

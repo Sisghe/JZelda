@@ -3,29 +3,28 @@ package jzelda.app;
 import jzelda.audio.AudioManager;
 import jzelda.controller.GameController;
 import jzelda.model.GameModel;
-import jzelda.patterns.GameFacade;
+import jzelda.model.GameServices;
 import jzelda.persistence.FileLeaderboardRepository;
 import jzelda.persistence.FileProfileRepository;
+import jzelda.persistence.FileRunSaveRepository;
 import jzelda.persistence.Leaderboard;
 import jzelda.persistence.ProfileManager;
 import jzelda.resources.ResourceManager;
 import jzelda.view.GameView;
 
-/**
- * Composition root for the application. It wires model, view, controller and
- * infrastructure without putting construction logic in the entry-point class.
- */
+/** Punto di composizione: crea e collega modello, vista, controller e servizi. */
 public class GameLauncher {
     /**
-     * Creates all subsystems and shows the game window.
+     * Crea i componenti e mostra la finestra del gioco.
      */
     public void start() {
         ResourceManager resources = ResourceManager.getInstance();
         AudioManager audio = AudioManager.getInstance();
         ProfileManager profileManager = new ProfileManager(new FileProfileRepository());
         Leaderboard leaderboard = new Leaderboard(new FileLeaderboardRepository());
-        GameFacade facade = new GameFacade(resources, audio, profileManager, leaderboard);
-        GameModel model = new GameModel(facade);
+        GameServices services = new GameServices(resources, audio, profileManager, leaderboard,
+                new FileRunSaveRepository());
+        GameModel model = new GameModel(services);
         GameView view = new GameView(model);
         GameController controller = new GameController(model, view);
         model.addObserver(view);

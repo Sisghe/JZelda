@@ -3,22 +3,20 @@ package jzelda.entities.behaviors;
 import jzelda.entities.Enemy;
 import jzelda.model.GameModel;
 
-/**
- * Strategy interface for enemy artificial intelligence. Concrete strategies can
- * patrol, chase, wander or shoot without changing the enemy base class.
- */
+/** Strategia dell'intelligenza artificiale, separata dai dati del nemico. */
 public interface EnemyBehavior {
     /**
-     * Updates the enemy for one frame.
+     * Aggiorna il nemico controllato usando lo stato del gioco e il tempo trascorso.
      *
-     * @param enemy enemy controlled by this strategy
-     * @param model current game model
-     * @param deltaMs elapsed milliseconds
+     * @param enemy nemico da aggiornare o controllare
+     * @param model modello su cui opera il componente
+     * @param deltaMs tempo trascorso in millisecondi
      */
     void update(Enemy enemy, GameModel model, long deltaMs);
 
     /**
-     * @return short behavior name for debugging and documentation
+     * Restituisce nome del comportamento.
+     * @return nome del comportamento
      */
     String getName();
 }

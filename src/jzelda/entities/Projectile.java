@@ -1,8 +1,6 @@
 package jzelda.entities;
 
-/**
- * Simple enemy projectile. It belongs to a level and is updated by the model.
- */
+/** Proiettile appartenente a una stanza, aggiornato dal modello. */
 public class Projectile extends Entity {
     private final double dx;
     private final double dy;
@@ -10,13 +8,13 @@ public class Projectile extends Entity {
     private long lifeMs = 2500;
 
     /**
-     * Creates a projectile.
+     * Crea un proiettile con posizione, velocità e danno.
      *
-     * @param x x coordinate
-     * @param y y coordinate
-     * @param dx horizontal velocity in pixels per frame
-     * @param dy vertical velocity in pixels per frame
-     * @param damage damage on contact
+     * @param x coordinata orizzontale in pixel del mondo
+     * @param y coordinata verticale in pixel del mondo
+     * @param dx spostamento orizzontale
+     * @param dy spostamento verticale
+     * @param damage punti salute sottratti dal colpo
      */
     public Projectile(double x, double y, double dx, double dy, int damage) {
         super(x, y, 10, 10, 1, "projectile");
@@ -26,9 +24,9 @@ public class Projectile extends Entity {
     }
 
     /**
-     * Advances the projectile.
+     * Aggiorna la posizione del proiettile.
      *
-     * @param deltaMs elapsed milliseconds
+     * @param deltaMs tempo trascorso in millisecondi
      */
     public void update(long deltaMs) {
         translate(dx, dy);
@@ -39,16 +37,25 @@ public class Projectile extends Entity {
     }
 
     /**
-     * @return projectile damage
+     * Restituisce danno del proiettile.
+     * @return danno del proiettile
      */
     public int getDamage() {
         return damage;
     }
 
+    /**
+     * Restituisce valore di velocity x; il tipo e il chiamante ne precisano l’uso. Non modifica lo stato.
+     * @return valore di velocity x; il tipo e il chiamante ne precisano l’uso. Non modifica lo stato
+     */
     public double getVelocityX() {
         return dx;
     }
 
+    /**
+     * Restituisce valore di velocity y; il tipo e il chiamante ne precisano l’uso. Non modifica lo stato.
+     * @return valore di velocity y; il tipo e il chiamante ne precisano l’uso. Non modifica lo stato
+     */
     public double getVelocityY() {
         return dy;
     }

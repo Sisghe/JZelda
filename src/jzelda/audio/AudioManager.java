@@ -5,7 +5,7 @@ import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.HashMap;
 
 import javax.sound.sampled.AudioInputStream;
 import javax.sound.sampled.AudioSystem;
@@ -15,41 +15,30 @@ import javax.sound.sampled.LineEvent;
 import javax.sound.sampled.LineUnavailableException;
 import javax.sound.sampled.UnsupportedAudioFileException;
 
-/**
- * Singleton audio service compatible with modern JDKs. It uses
- * {@link javax.sound.sampled.AudioInputStream} and {@link Clip} rather than the
- * obsolete {@code sun.audio} package.
- */
+/** Gestore audio Singleton basato sulle API standard AudioInputStream e Clip. */
 public final class AudioManager {
-    private static AudioManager instance;
-    private final Map<String, Long> lastPlayed = new ConcurrentHashMap<>();
-    private float volume = 0.80f;
+    private static final AudioManager INSTANCE = new AudioManager();
+    private final Map<String, Long> lastPlayed = new HashMap<>();
+    private static final float VOLUME = 0.80f;
 
     private AudioManager() {
-        // Singleton.
+        // Il costruttore privato mantiene una sola istanza.
     }
 
     /**
-     * Returns the single audio manager instance.
-     *
-     * @return singleton instance
+     * Restituisce l’unico gestore audio creato all’inizializzazione della classe.
+     * @return l’unico gestore audio creato all’inizializzazione della classe
      */
-    public static synchronized AudioManager getInstance() {
-        if (instance == null) {
-            instance = new AudioManager();
-        }
-        return instance;
+    public static AudioManager getInstance() {
+        return INSTANCE;
     }
 
     /**
-     * Plays a WAV sample from the file system. Errors are printed but do not stop
-     * the game loop, allowing placeholder projects to run even when audio hardware
-     * is unavailable.
+     * Riproduce un file WAV; segnala l'eventuale indisponibilità dell'audio senza fermare il gioco.
      *
-     * @param filename path to a WAV file, for example
-     *                 {@code resources/audio/hit.wav}
+     * @param filename nome o percorso della risorsa da leggere
      */
-    public void play(String filename) {
+    public synchronized void play(String filename) {
         if (filename == null || filename.isBlank()) {
             return;
         }
@@ -61,51 +50,49 @@ public final class AudioManager {
         lastPlayed.put(filename, now);
         try (InputStream in = new BufferedInputStream(new FileInputStream(filename));
                 AudioInputStream audioIn = AudioSystem.getAudioInputStream(in)) {
-            Clip clip = AudioSystem.getClip();
-            clip.open(audioIn);
-            applyVolume(clip);
-            clip.addLineListener(event -> {
-                if (event.getType() == LineEvent.Type.STOP || event.getType() == LineEvent.Type.CLOSE) {
-                    clip.close();
-                }
-            });
-            clip.start();
-        } catch (IOException | UnsupportedAudioFileException | LineUnavailableException ex) {
+            playClip(audioIn);
+        } catch (IOException | UnsupportedAudioFileException | LineUnavailableException | IllegalArgumentException ex) {
             System.err.println("Audio non disponibile per '" + filename + "': " + ex.getMessage());
         }
     }
 
     /**
-     * Plays a named effect stored under {@code resources/audio/}.
+     * Riproduce l'effetto indicato dalla cartella resources/audio.
      *
-     * @param effectName base file name without path, for example {@code hit.wav}
+     * @param effectName nome del campione WAV nella cartella audio
      */
     public void playEffect(String effectName) {
         play("resources/audio/" + effectName);
     }
 
-    /**
-     * Sets global sample volume for future clips.
-     *
-     * @param volume value between {@code 0.0f} and {@code 1.0f}
-     */
-    public void setVolume(float volume) {
-        this.volume = Math.max(0.0f, Math.min(1.0f, volume));
+    /** Chiude la linea a fine riproduzione e anche se apertura o avvio falliscono. */
+    private void playClip(AudioInputStream audioIn) throws IOException, LineUnavailableException {
+        Clip clip = AudioSystem.getClip();
+        boolean started = false;
+        try {
+            clip.open(audioIn);
+            applyVolume(clip);
+            clip.addLineListener(event -> {
+                if (event.getType() == LineEvent.Type.STOP) {
+                    clip.close();
+                }
+            });
+            clip.start();
+            started = true;
+        } finally {
+            if (!started) {
+                clip.close();
+            }
+        }
     }
 
-    /**
-     * @return current global volume in the range {@code 0.0f..1.0f}
-     */
-    public float getVolume() {
-        return volume;
-    }
-
+    /** Applica il volume comune ai campioni riprodotti. */
     private void applyVolume(Clip clip) {
         if (clip.isControlSupported(FloatControl.Type.MASTER_GAIN)) {
             FloatControl gain = (FloatControl) clip.getControl(FloatControl.Type.MASTER_GAIN);
             float min = gain.getMinimum();
             float max = gain.getMaximum();
-            float db = min + (max - min) * volume;
+            float db = min + (max - min) * VOLUME;
             gain.setValue(db);
         }
     }

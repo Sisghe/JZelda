@@ -1,24 +1,22 @@
 package jzelda.entities;
 
-/**
- * Factory Method creator for concrete enemy entities used by level loading.
- */
+/** Factory dei due tipi di nemico presenti nelle mappe. */
 public class EntityFactory {
     /**
-     * Creates an enemy from a map code.
+     * Crea il nemico dal simbolo A o M; rifiuta i simboli sconosciuti.
      *
-     * @param code map code, for example {@code A} or {@code W}
-     * @param x x coordinate
-     * @param y y coordinate
-     * @return enemy instance
-     * @throws IllegalArgumentException when the code is unknown
+     * @param code simbolo della mappa o codice del tasto, secondo il chiamante
+     * @param x coordinata orizzontale in pixel del mondo
+     * @param y coordinata verticale in pixel del mondo
+     * @return crea il nemico dal simbolo A o M; rifiuta i simboli sconosciuti
+     * @throws IllegalArgumentException se i dati non rispettano il contratto o l’operazione delegata non riesce
      */
     public Enemy createEnemy(char code, double x, double y) {
         switch (code) {
         case 'A':
-            return new PatrolEnemy(x, y);
-        case 'W':
-            return new ShooterEnemy(x, y);
+            return new ReaperEnemy(x, y);
+        case 'M':
+            return new MageEnemy(x, y);
         default:
             throw new IllegalArgumentException("Codice nemico non supportato: " + code);
         }

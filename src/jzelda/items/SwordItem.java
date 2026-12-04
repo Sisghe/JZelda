@@ -2,17 +2,20 @@ package jzelda.items;
 
 import jzelda.model.GameModel;
 
-/**
- * Collectible sword item. It permanently equips the player with a sword for the
- * current run, enabling the sword attack animation, longer reach and higher
- * damage.
- */
+/** La spada aumenta danno e portata dell'attacco per tutta la partita. */
 public class SwordItem extends Item {
-    /** Creates a sword pickup item. */
+    /**
+     * Crea l'oggetto spada.
+     */
     public SwordItem() {
-        super("sword", "Spada", "Sblocca l'attacco con spada e aumenta il danno", 0, "item_sword");
+        super("sword", "Spada", "item_sword");
     }
 
+    /**
+     * Applica al giocatore l’effetto di SwordItem e aggiorna inventario ed eventuale audio secondo la regola dell’oggetto. Viene richiamato alla raccolta o all’acquisto.
+     *
+     * @param model modello su cui opera il componente
+     */
     @Override
     public void apply(GameModel model) {
         if (!model.getPlayer().hasSwordEquipped()) {
@@ -20,7 +23,7 @@ public class SwordItem extends Item {
             model.getPlayer().addInventory("sword", 1);
             model.addScore(150);
             model.addEffect("spada equipaggiata", model.getPlayer().getX(), model.getPlayer().getY());
-            model.getFacade().audio().playEffect("purchase.wav");
+            model.getServices().audio().playEffect("purchase.wav");
             model.setMessage("Hai trovato la spada: attacco potenziato.");
         } else {
             model.addEffect("spada gia' equipaggiata", model.getPlayer().getX(), model.getPlayer().getY());

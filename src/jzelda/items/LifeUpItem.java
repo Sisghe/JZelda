@@ -2,20 +2,25 @@ package jzelda.items;
 
 import jzelda.model.GameModel;
 
-/**
- * Permanently increases maximum health for the current run.
- */
+/** Aumenta la salute massima per la partita in corso. */
 public class LifeUpItem extends Item {
-    /** Creates a life-up item. */
+    /**
+     * Crea il frammento vitale.
+     */
     public LifeUpItem() {
-        super("life_up", "Frammento vitale", "Aumenta la salute massima", 20, "item_life");
+        super("life_up", "Frammento vitale", "item_life");
     }
 
+    /**
+     * Applica al giocatore l’effetto di LifeUpItem e aggiorna inventario ed eventuale audio secondo la regola dell’oggetto. Viene richiamato alla raccolta o all’acquisto.
+     *
+     * @param model modello su cui opera il componente
+     */
     @Override
     public void apply(GameModel model) {
         model.getPlayer().increaseMaxHealth(2);
         model.addScore(100);
         model.addEffect("vita+", model.getPlayer().getX(), model.getPlayer().getY());
-        model.getFacade().audio().playEffect("levelcomplete.wav");
+        model.getServices().audio().playEffect("levelcomplete.wav");
     }
 }

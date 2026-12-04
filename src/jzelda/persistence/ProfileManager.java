@@ -1,25 +1,18 @@
 package jzelda.persistence;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Optional;
-import java.util.stream.Collectors;
+import java.util.*;
 
-/**
- * Application service that manages profile creation, selection, statistics and
- * persistence.
- */
+/** Gestisce creazione, selezione, statistiche e persistenza dei profili. */
 public class ProfileManager {
+    private static final String DEFAULT_NICKNAME = "Link";
     private final ProfileRepository repository;
     private final List<Profile> profiles = new ArrayList<>();
     private Profile currentProfile;
 
     /**
-     * Creates a manager and loads existing profiles.
+     * Crea il gestore e carica i profili esistenti.
      *
-     * @param repository profile DAO
+     * @param repository archivio delegato alla lettura e scrittura
      */
     public ProfileManager(ProfileRepository repository) {
         this.repository = repository;
@@ -27,30 +20,30 @@ public class ProfileManager {
     }
 
     /**
-     * Loads profiles and creates a demo profile when storage is empty.
+     * Carica i profili; se il file è vuoto crea il profilo iniziale Link.
      */
     public final void load() {
         profiles.clear();
         profiles.addAll(repository.loadProfiles());
         if (profiles.isEmpty()) {
-            profiles.add(new Profile("Avventuriero", "foglia"));
+            profiles.add(new Profile(DEFAULT_NICKNAME, "foglia"));
         }
         currentProfile = profiles.get(0);
     }
 
     /**
-     * Persists every profile.
+     * Salva tutti i profili.
      */
     public void save() {
         repository.saveProfiles(profiles);
     }
 
     /**
-     * Creates a new profile if the nickname is unique.
+     * Crea il profilo se il nickname è libero, altrimenti seleziona quello esistente.
      *
-     * @param nickname requested nickname
-     * @param avatar avatar identifier
-     * @return created or existing profile
+     * @param nickname nome del profilo
+     * @param avatar identificativo dell’immagine del profilo
+     * @return crea il profilo se il nickname è libero, altrimenti seleziona quello esistente
      */
     public Profile createProfile(String nickname, String avatar) {
         String clean = sanitizeNickname(nickname);
@@ -67,14 +60,14 @@ public class ProfileManager {
     }
 
     /**
-     * Selects a profile by list index.
+     * Seleziona il profilo tramite la sua posizione nell'elenco.
      *
-     * @param index profile index
-     * @return selected profile
+     * @param index posizione dell’elemento nell’elenco
+     * @return seleziona il profilo tramite la sua posizione nell'elenco
      */
     public Profile selectByIndex(int index) {
         if (profiles.isEmpty()) {
-            currentProfile = createProfile("Avventuriero", "foglia");
+            currentProfile = createProfile(DEFAULT_NICKNAME, "foglia");
         } else {
             int bounded = Math.max(0, Math.min(index, profiles.size() - 1));
             currentProfile = profiles.get(bounded);
@@ -83,10 +76,10 @@ public class ProfileManager {
     }
 
     /**
-     * Selects a profile by nickname.
+     * Seleziona il profilo cercandolo per nickname.
      *
-     * @param nickname nickname to search
-     * @return selected profile if present
+     * @param nickname nome del profilo
+     * @return seleziona il profilo cercandolo per nickname
      */
     public Optional<Profile> selectByNickname(String nickname) {
         Optional<Profile> result = findByNickname(nickname);
@@ -95,41 +88,34 @@ public class ProfileManager {
     }
 
     /**
-     * Finds a profile by nickname using a stream filter.
+     * Cerca il nickname tramite un filtro Stream.
      *
-     * @param nickname nickname to search
-     * @return optional profile
+     * @param nickname nome del profilo
+     * @return cerca il nickname tramite un filtro Stream
      */
     public Optional<Profile> findByNickname(String nickname) {
         return profiles.stream().filter(profile -> profile.getNickname().equalsIgnoreCase(nickname)).findFirst();
     }
 
     /**
-     * @return immutable profiles sorted by nickname for display
-     */
-    public List<Profile> getProfilesSorted() {
-        return Collections.unmodifiableList(profiles.stream().sorted(Comparator.comparing(Profile::getNickname))
-                .collect(Collectors.toList()));
-    }
-
-    /**
-     * @return mutable-order profile list for menu selection
+     * Restituisce copia non modificabile dei profili nell'ordine del menu.
+     * @return copia non modificabile dei profili nell'ordine del menu
      */
     public List<Profile> getProfiles() {
-        return Collections.unmodifiableList(profiles);
+        return Collections.unmodifiableList(new ArrayList<>(profiles));
     }
 
     /**
-     * @return selected profile, never null after construction
+     * Restituisce profilo selezionato.
+     * @return profilo selezionato
      */
     public Profile getCurrentProfile() {
         return currentProfile;
     }
 
     /**
-     * Calculates total games using a stream map/reduce operation.
-     *
-     * @return total games played by all profiles
+     * Calcola le partite totali dei profili usando map e reduce.
+     * @return calcola le partite totali dei profili usando map e reduce
      */
     public int calculateTotalGames() {
         return profiles.stream().map(Profile::getGamesPlayed).reduce(0, Integer::sum);
@@ -138,7 +124,7 @@ public class ProfileManager {
     private String sanitizeNickname(String nickname) {
         String clean = nickname == null ? "" : nickname.trim();
         if (clean.isEmpty()) {
-            clean = "Giocatore" + (profiles.size() + 1);
+            clean = DEFAULT_NICKNAME;
         }
         return clean.length() > 16 ? clean.substring(0, 16) : clean;
     }

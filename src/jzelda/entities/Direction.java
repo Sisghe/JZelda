@@ -1,18 +1,16 @@
 package jzelda.entities;
 
-/**
- * Cardinal directions used for movement, attacks and sprite orientation.
- */
+/** Direzioni usate per movimento, attacchi e orientamento degli sprite. */
 public enum Direction {
-    /** Upward movement. */
+    /** Movimento verso l'alto. */
     UP(0, -1),
-    /** Downward movement. */
+    /** Movimento verso il basso. */
     DOWN(0, 1),
-    /** Left movement. */
+    /** Movimento verso sinistra. */
     LEFT(-1, 0),
-    /** Right movement. */
+    /** Movimento verso destra. */
     RIGHT(1, 0),
-    /** No movement. */
+    /** Nessun movimento. */
     NONE(0, 0);
 
     private final int dx;
@@ -24,23 +22,24 @@ public enum Direction {
     }
 
     /**
-     * @return horizontal step component
+     * Restituisce componente orizzontale dello spostamento.
+     * @return componente orizzontale dello spostamento
      */
     public int dx() {
         return dx;
     }
 
     /**
-     * @return vertical step component
+     * Restituisce componente verticale dello spostamento.
+     * @return componente verticale dello spostamento
      */
     public int dy() {
         return dy;
     }
 
     /**
-     * Returns the opposite direction on the same axis.
-     *
-     * @return opposite direction
+     * Restituisce la direzione opposta sullo stesso asse.
+     * @return la direzione opposta sullo stesso asse
      */
     public Direction opposite() {
         if (this == UP) {

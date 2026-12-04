@@ -3,14 +3,7 @@ package jzelda.levels;
 import java.awt.geom.Rectangle2D;
 import jzelda.entities.Direction;
 
-/**
- * Immutable definition of a single room transition.
- *
- * <p>
- * A level may expose multiple exits; each one is identified by an id and contains
- * both the target level and the target exit identifier.
- * </p>
- */
+/** Definizione di un'uscita con direzione, area di attivazione e dati della porta. */
 public final class LevelExit {
     private final String id;
     private final Rectangle2D.Double bounds;
@@ -27,25 +20,24 @@ public final class LevelExit {
     private final int mapColumn;
 
     /**
-     * Creates an immutable room exit definition.
+     * Crea un'uscita con i dati logici e grafici della porta.
      *
-     * @param id exit identifier
-     * @param bounds rectangular trigger area
-     * @param direction exit side with respect to current level
-     * @param targetLevelId identifier of the target level
-     * @param targetExitId identifier of the target exit in destination level
-     * @param type transition type
-     * @param requiresKey whether a key is required
-     * @param requiresEnemiesDefeated whether all enemies must be defeated
+     * @param id identificativo logico dell’oggetto
+     * @param bounds rettangolo nelle coordinate del mondo
+     * @param direction direzione cardinale dell’operazione
+     * @param targetLevelId identificativo esplicito della stanza di destinazione
+     * @param targetExitId identificativo dell’uscita di arrivo
+     * @param type tipo logico richiesto
+     * @param requiresKey true se l’uscita richiede una chiave
+     * @param requiresEnemiesDefeated true se il passaggio richiede l’eliminazione dei nemici
+     * @param initiallyLocked true se la mappa definisce la porta inizialmente chiusa
+     * @param doorStateId identificativo logico condiviso dai due lati della porta
+     * @param visualId identificativo grafico della porta
+     * @param mapRow riga del marker nella mappa
+     * @param mapColumn colonna del marker nella mappa
+     * @throws IllegalArgumentException se i dati non rispettano il contratto o l’operazione delegata non riesce
      */
     public LevelExit(String id, Rectangle2D.Double bounds, Direction direction, String targetLevelId,
-            String targetExitId, ExitType type, boolean requiresKey, boolean requiresEnemiesDefeated) {
-        this(id, bounds, direction, targetLevelId, targetExitId, type, requiresKey, requiresEnemiesDefeated,
-            false, null, null, -1, -1);
-        }
-
-        /** Creates an exit with locked-door and rendering metadata. */
-        public LevelExit(String id, Rectangle2D.Double bounds, Direction direction, String targetLevelId,
             String targetExitId, ExitType type, boolean requiresKey, boolean requiresEnemiesDefeated,
             boolean initiallyLocked, String doorStateId, String visualId, int mapRow, int mapColumn) {
         if (id == null || id.trim().isEmpty()) {
@@ -75,72 +67,108 @@ public final class LevelExit {
         this.mapColumn = mapColumn;
     }
 
-    /** @return logical id */
+    /**
+     * Restituisce identificativo dell'uscita.
+     * @return identificativo dell'uscita
+     */
     public String getId() {
         return id;
     }
 
-    /** @return collision bounds used to trigger the transition */
+    /**
+     * Restituisce area che attiva il passaggio.
+     * @return area che attiva il passaggio
+     */
     public Rectangle2D.Double getBounds() {
         return bounds;
     }
 
-    /** @return side of the current room where the exit sits */
+    /**
+     * Restituisce lato della stanza su cui si trova l'uscita.
+     * @return lato della stanza su cui si trova l'uscita
+     */
     public Direction getDirection() {
         return direction;
     }
 
-    /** @return target level identifier, when applicable */
+    /**
+     * Restituisce stanza di destinazione esplicita, se presente.
+     * @return stanza di destinazione esplicita, se presente
+     */
     public String getTargetLevelId() {
         return targetLevelId;
     }
 
-    /** @return destination exit id inside target level, when applicable */
+    /**
+     * Restituisce identificativo dell'uscita di destinazione, se presente.
+     * @return identificativo dell'uscita di destinazione, se presente
+     */
     public String getTargetExitId() {
         return targetExitId;
     }
 
-    /** @return transition type */
+    /**
+     * Restituisce tipo di transizione.
+     * @return tipo di transizione
+     */
     public ExitType getType() {
         return type;
     }
 
-    /** @return true when key consumption is required to use this exit */
+    /**
+     * Restituisce true se l'uscita richiede una chiave.
+     * @return true se l'uscita richiede una chiave
+     */
     public boolean isRequiresKey() {
         return requiresKey;
     }
 
-    /** @return true when all enemies must be defeated to use this exit */
+    /**
+     * Restituisce true se l'uscita richiede di sconfiggere prima i nemici.
+     * @return true se l'uscita richiede di sconfiggere prima i nemici
+     */
     public boolean isRequiresEnemiesDefeated() {
         return requiresEnemiesDefeated;
     }
 
+    /**
+     * Restituisce true se la mappa definisce la porta inizialmente chiusa. Non modifica lo stato.
+     * @return valore di initially locked; il tipo e il chiamante ne precisano l’uso. Non modifica lo stato
+     */
     public boolean isInitiallyLocked() {
         return initiallyLocked;
     }
 
+    /**
+     * Restituisce identificativo logico condiviso dai due lati della porta. Non modifica lo stato.
+     * @return valore di door state id; il tipo e il chiamante ne precisano l’uso. Non modifica lo stato
+     */
     public String getDoorStateId() {
         return doorStateId;
     }
 
+    /**
+     * Restituisce identificativo grafico della porta. Non modifica lo stato.
+     * @return valore di visual id; il tipo e il chiamante ne precisano l’uso. Non modifica lo stato
+     */
     public String getVisualId() {
         return visualId;
     }
 
+    /**
+     * Restituisce riga del marker nella mappa. Non modifica lo stato.
+     * @return valore di map row; il tipo e il chiamante ne precisano l’uso. Non modifica lo stato
+     */
     public int getMapRow() {
         return mapRow;
     }
 
+    /**
+     * Restituisce colonna del marker nella mappa. Non modifica lo stato.
+     * @return valore di map column; il tipo e il chiamante ne precisano l’uso. Non modifica lo stato
+     */
     public int getMapColumn() {
         return mapColumn;
     }
 
-    /**
-     * Returns true only for the original compatibility exits used to complete a level.
-     * Dungeon room transitions are valid ROOM exits even when target ids are omitted and
-     * are resolved implicitly from the room topology.
-     */
-    public boolean isLegacy() {
-        return type == ExitType.LEVEL_COMPLETE;
-    }
 }

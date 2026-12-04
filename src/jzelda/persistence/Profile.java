@@ -1,9 +1,6 @@
 package jzelda.persistence;
 
-/**
- * Persistent player profile containing nickname, avatar and aggregate game
- * statistics.
- */
+/** Profilo persistente con nickname, avatar e statistiche delle partite concluse. */
 public class Profile {
     private final String nickname;
     private String avatar;
@@ -13,72 +10,82 @@ public class Profile {
     private int bestScore;
 
     /**
-     * Creates a new profile.
+     * Crea un profilo con nickname e avatar.
      *
-     * @param nickname unique nickname
-     * @param avatar avatar identifier
+     * @param nickname nome del profilo
+     * @param avatar identificativo dell’immagine del profilo
+     * @throws IllegalArgumentException se i dati non rispettano il contratto o l’operazione delegata non riesce
      */
     public Profile(String nickname, String avatar) {
-        this.nickname = nickname;
-        this.avatar = avatar;
+        if (nickname == null || nickname.trim().isEmpty()) {
+            throw new IllegalArgumentException("Il nickname non può essere vuoto");
+        }
+        this.nickname = nickname.trim();
+        this.avatar = normalizeAvatar(avatar);
     }
 
     /**
-     * @return unique nickname
+     * Restituisce nickname univoco.
+     * @return nickname univoco
      */
     public String getNickname() {
         return nickname;
     }
 
     /**
-     * @return avatar identifier
+     * Restituisce identificativo dell'avatar.
+     * @return identificativo dell'avatar
      */
     public String getAvatar() {
         return avatar;
     }
 
     /**
-     * Changes avatar identifier.
+     * Cambia l'avatar del profilo.
      *
-     * @param avatar avatar identifier
+     * @param avatar identificativo dell’immagine del profilo
      */
     public void setAvatar(String avatar) {
-        this.avatar = avatar;
+        this.avatar = normalizeAvatar(avatar);
     }
 
     /**
-     * @return games finished by this profile
+     * Restituisce partite concluse dal profilo.
+     * @return partite concluse dal profilo
      */
     public int getGamesPlayed() {
         return gamesPlayed;
     }
 
     /**
-     * @return games won by this profile
+     * Restituisce partite vinte.
+     * @return partite vinte
      */
     public int getGamesWon() {
         return gamesWon;
     }
 
     /**
-     * @return games lost by this profile
+     * Restituisce partite perse.
+     * @return partite perse
      */
     public int getGamesLost() {
         return gamesLost;
     }
 
     /**
-     * @return best score ever reached
+     * Restituisce miglior punteggio ottenuto.
+     * @return miglior punteggio ottenuto
      */
     public int getBestScore() {
         return bestScore;
     }
 
     /**
-     * Records a finished game and updates the best score.
+     * Registra il risultato della partita e aggiorna il miglior punteggio.
      *
-     * @param won whether the game was won
-     * @param score final score
+     * @param won true se il profilo ha vinto la partita
+     * @param score punteggio non negativo
      */
     public void recordResult(boolean won, int score) {
         gamesPlayed++;
@@ -87,22 +94,12 @@ public class Profile {
         } else {
             gamesLost++;
         }
-        bestScore = Math.max(bestScore, score);
+        bestScore = Math.max(bestScore, Math.max(0, score));
     }
 
     /**
-     * Calculates win rate as a percentage.
-     *
-     * @return percentage between {@code 0.0} and {@code 100.0}
-     */
-    public double getWinRate() {
-        return gamesPlayed == 0 ? 0.0 : (gamesWon * 100.0) / gamesPlayed;
-    }
-
-    /**
-     * Serializes the profile as a simple pipe-separated row.
-     *
-     * @return CSV-like row
+     * Converte il profilo in una riga con campi separati da barre verticali.
+     * @return converte il profilo in una riga con campi separati da barre verticali
      */
     public String toStorageRow() {
         return escape(nickname) + "|" + escape(avatar) + "|" + gamesPlayed + "|" + gamesWon + "|" + gamesLost + "|"
@@ -110,10 +107,11 @@ public class Profile {
     }
 
     /**
-     * Parses a profile row.
+     * Legge il profilo da una riga del file.
      *
-     * @param row stored row
-     * @return parsed profile
+     * @param row indice della riga, a partire da zero
+     * @return legge il profilo da una riga del file
+     * @throws IllegalArgumentException se i dati non rispettano il contratto o l’operazione delegata non riesce
      */
     public static Profile fromStorageRow(String row) {
         String[] parts = row.split("\\|", -1);
@@ -121,19 +119,30 @@ public class Profile {
             throw new IllegalArgumentException("Riga profilo non valida: " + row);
         }
         Profile profile = new Profile(unescape(parts[0]), unescape(parts[1]));
-        profile.gamesPlayed = parseInt(parts[2]);
-        profile.gamesWon = parseInt(parts[3]);
-        profile.gamesLost = parseInt(parts[4]);
-        profile.bestScore = parseInt(parts[5]);
+        profile.gamesPlayed = parseNonNegativeInt(parts[2], "partite giocate");
+        profile.gamesWon = parseNonNegativeInt(parts[3], "vittorie");
+        profile.gamesLost = parseNonNegativeInt(parts[4], "sconfitte");
+        profile.bestScore = parseNonNegativeInt(parts[5], "miglior punteggio");
+        if (profile.gamesWon + profile.gamesLost > profile.gamesPlayed) {
+            throw new IllegalArgumentException("Statistiche profilo incoerenti: " + row);
+        }
         return profile;
     }
 
-    private static int parseInt(String value) {
+    private static int parseNonNegativeInt(String value, String fieldName) {
         try {
-            return Integer.parseInt(value);
+            int parsed = Integer.parseInt(value);
+            if (parsed < 0) {
+                throw new IllegalArgumentException(fieldName + " non può essere negativo: " + value);
+            }
+            return parsed;
         } catch (NumberFormatException ex) {
-            return 0;
+            throw new IllegalArgumentException("Valore numerico non valido per " + fieldName + ": " + value, ex);
         }
+    }
+
+    private static String normalizeAvatar(String avatar) {
+        return avatar == null || avatar.trim().isEmpty() ? "foglia" : avatar.trim();
     }
 
     private static String escape(String value) {

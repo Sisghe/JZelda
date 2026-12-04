@@ -1,20 +1,13 @@
 package jzelda.levels;
 
 import java.awt.geom.Rectangle2D;
-import java.awt.image.BufferedImage;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.Optional;
+import java.util.*;
 import java.util.stream.Stream;
 import jzelda.entities.Enemy;
 import jzelda.entities.Projectile;
 import jzelda.model.GameConfig;
 
-/**
- * Model of a single playable level, including map collision, enemies, pickups,
- * projectiles and completion metadata.
- */
+/** Stato di una stanza: collisioni, nemici, oggetti, proiettili e porte. */
 public class Level {
     private final int id;
     private final String name;
@@ -22,67 +15,57 @@ public class Level {
     private final List<Enemy> enemies;
     private final List<ItemDrop> itemDrops;
     private final List<RupeePickup> rupees;
+    private final List<RoomObject> roomObjects;
     private final List<Projectile> projectiles = new ArrayList<>();
+    private final List<FireHazard> fireHazards = new ArrayList<>();
     private final double startX;
     private final double startY;
-    private final BufferedImage backgroundImage;
     private final List<LevelExit> exits;
     private boolean completed;
-    private final Rectangle2D.Double legacyExitBounds;
-    private final boolean requiresLegacyKey;
 
     /**
-     * Creates a level from parsed map data.
+     * Crea una stanza dai dati letti nella mappa.
      *
-     * @param id level number
-     * @param name display name
-     * @param tiles tile matrix
-     * @param enemies enemies contained in the level
-     * @param itemDrops item pickups contained in the level
-     * @param rupees rupee pickups contained in the level
-     * @param backgroundImage cached background image for this level
-     * @param startX player start x coordinate
-     * @param startY player start y coordinate
-     * @param exitBounds exit collision rectangle
-     * @param requiresKey whether a key is required to complete the level
+     * @param id identificativo logico dell’oggetto
+     * @param name nome leggibile dell’elemento
+     * @param tiles matrice delle caselle della stanza
+     * @param enemies nemici della stanza nell’ordine della mappa
+     * @param itemDrops oggetti collocati nella stanza
+     * @param rupees saldo del giocatore o elenco dei pickup di rupie, secondo il tipo dichiarato
+     * @param roomObjects oggetti scenici del negozio letti dalla mappa
+     * @param startX coordinata orizzontale di ingresso nella stanza
+     * @param startY coordinata verticale di ingresso nella stanza
+     * @param exits uscite configurate della stanza
      */
     public Level(int id, String name, TileType[][] tiles, List<Enemy> enemies, List<ItemDrop> itemDrops,
-            List<RupeePickup> rupees, BufferedImage backgroundImage, double startX, double startY,
-            List<LevelExit> exits, Rectangle2D.Double legacyExitBounds, boolean requiresLegacyKey) {
+            List<RupeePickup> rupees, List<RoomObject> roomObjects, double startX, double startY,
+            List<LevelExit> exits) {
         this.id = id;
         this.name = name;
         this.tiles = tiles;
         this.enemies = new ArrayList<>(enemies);
         this.itemDrops = new ArrayList<>(itemDrops);
         this.rupees = new ArrayList<>(rupees);
-        this.backgroundImage = backgroundImage;
+        this.roomObjects = new ArrayList<>(roomObjects == null ? List.of() : roomObjects);
         this.startX = startX;
         this.startY = startY;
         this.exits = new ArrayList<>(exits == null ? List.of() : exits);
-        this.legacyExitBounds = legacyExitBounds;
-        this.requiresLegacyKey = requiresLegacyKey;
     }
 
     /**
-     * @return level id, starting from 1
-     */
-    public int getId() {
-        return id;
-    }
-
-    /**
-     * @return display name
+     * Restituisce nome da mostrare.
+     * @return nome da mostrare
      */
     public String getName() {
         return name;
     }
 
     /**
-     * Gets a tile at grid coordinates.
+     * Restituisce la casella alla riga e colonna indicate; fuori dalla mappa restituisce un muro.
      *
-     * @param col tile column
-     * @param row tile row
-     * @return tile type, wall outside bounds
+     * @param col indice della colonna, a partire da zero
+     * @param row indice della riga, a partire da zero
+     * @return la casella alla riga e colonna indicate; fuori dalla mappa restituisce un muro
      */
     public TileType getTile(int col, int row) {
         if (row < 0 || row >= tiles.length || col < 0 || col >= tiles[row].length) {
@@ -92,10 +75,10 @@ public class Level {
     }
 
     /**
-     * Checks collision with solid tiles.
+     * Controlla se il rettangolo incontra un ostacolo o esce dalla stanza.
      *
-     * @param rectangle rectangle in world coordinates
-     * @return {@code true} when any solid tile is touched
+     * @param rectangle rettangolo da controllare per collisioni
+     * @return controlla se il rettangolo incontra un ostacolo o esce dalla stanza
      */
     public boolean isBlocked(Rectangle2D rectangle) {
         if (!GameConfig.isInsideRoom(rectangle)) {
@@ -115,7 +98,11 @@ public class Level {
         return false;
     }
 
-    /** Applies persistent door progress to this room's runtime tile matrix. */
+    /**
+     * Applica alla matrice della stanza le aperture delle porte condivise.
+     *
+     * @param progress progressi condivisi delle porte del dungeon
+     */
     public void applyDungeonProgress(DungeonProgress progress) {
         if (progress == null) {
             return;
@@ -138,166 +125,212 @@ public class Level {
     }
 
     /**
-     * @return immutable list of enemies
+     * Restituisce elenco non modificabile dei nemici.
+     * @return elenco non modificabile dei nemici
      */
     public List<Enemy> getEnemies() {
         return Collections.unmodifiableList(enemies);
     }
 
     /**
-     * @return stream of active enemies, used for gameplay and score calculations
+     * Restituisce stream dei nemici ancora vivi.
+     * @return stream dei nemici ancora vivi
      */
     public Stream<Enemy> activeEnemies() {
         return enemies.stream().filter(Enemy::isAlive);
     }
 
     /**
-     * @return number of still active enemies
+     * Restituisce numero di nemici ancora vivi.
+     * @return numero di nemici ancora vivi
      */
     public long countActiveEnemies() {
         return activeEnemies().count();
     }
 
     /**
-     * @return immutable list of item drops
+     * Restituisce elenco non modificabile degli oggetti.
+     * @return elenco non modificabile degli oggetti
      */
     public List<ItemDrop> getItemDrops() {
         return Collections.unmodifiableList(itemDrops);
     }
 
     /**
-     * @return stream of uncollected item drops
+     * Restituisce stream degli oggetti non raccolti.
+     * @return stream degli oggetti non raccolti
      */
     public Stream<ItemDrop> activeItemDrops() {
         return itemDrops.stream().filter(drop -> !drop.isCollected());
     }
 
     /**
-     * @return immutable list of rupee pickups
+     * Restituisce elenco non modificabile delle monete.
+     * @return elenco non modificabile delle monete
      */
     public List<RupeePickup> getRupees() {
         return Collections.unmodifiableList(rupees);
     }
 
     /**
-     * @return stream of uncollected rupees
+     * Restituisce stream delle monete non raccolte.
+     * @return stream delle monete non raccolte
      */
     public Stream<RupeePickup> activeRupees() {
         return rupees.stream().filter(rupee -> !rupee.isCollected());
     }
 
     /**
-     * @return mutable projectile list used by model update
+     * Restituisce oggetti scenici letti dai simboli N, F e C.
+     * @return oggetti scenici letti dai simboli N, F e C
+     */
+    public List<RoomObject> getRoomObjects() {
+        return Collections.unmodifiableList(roomObjects);
+    }
+
+    /**
+     * Restituisce oggetti scenici del tipo richiesto nell'ordine della mappa.
+     *
+     * @param type tipo logico richiesto
+     * @return oggetti scenici del tipo richiesto nell'ordine della mappa
+     */
+    public List<RoomObject> getRoomObjects(RoomObject.Type type) {
+        List<RoomObject> matches = new ArrayList<>();
+        for (RoomObject object : roomObjects) {
+            if (object.getType() == type) {
+                matches.add(object);
+            }
+        }
+        return Collections.unmodifiableList(matches);
+    }
+
+    /**
+     * Restituisce proiettili aggiornati dal modello.
+     * @return proiettili aggiornati dal modello
      */
     public List<Projectile> getProjectiles() {
         return projectiles;
     }
 
     /**
-     * Adds an enemy projectile to this level.
+     * Aggiunge un proiettile alla stanza.
      *
-     * @param projectile projectile to add
+     * @param projectile proiettile da creare o esaminare
      */
     public void addProjectile(Projectile projectile) {
         projectiles.add(projectile);
     }
 
     /**
-     * Removes dead projectiles.
+     * Rimuove i proiettili non più attivi.
      */
     public void removeInactiveProjectiles() {
         projectiles.removeIf(projectile -> !projectile.isAlive());
     }
 
     /**
-     * @return player start x coordinate
+     * Restituisce caselle in fiamme create dalle palle di fuoco.
+     * @return caselle in fiamme create dalle palle di fuoco
+     */
+    public List<FireHazard> getFireHazards() {
+        return Collections.unmodifiableList(fireHazards);
+    }
+
+    /**
+     * Accende una casella o rinnova la durata del fuoco già presente.
+     *
+     * @param row indice della riga, a partire da zero
+     * @param column indice della colonna, a partire da zero
+     */
+    public void igniteTile(int row, int column) {
+        for (FireHazard hazard : fireHazards) {
+            if (hazard.getTileRow() == row && hazard.getTileColumn() == column) {
+                hazard.refresh();
+                return;
+            }
+        }
+        fireHazards.add(new FireHazard(row, column));
+    }
+
+    /**
+     * Rimuove le fiamme dopo la loro durata di sei secondi.
+     */
+    public void removeInactiveFireHazards() {
+        fireHazards.removeIf(hazard -> !hazard.isAlive());
+    }
+
+    /**
+     * Restituisce coordinata x iniziale del giocatore.
+     * @return coordinata x iniziale del giocatore
      */
     public double getStartX() {
         return startX;
     }
 
     /**
-     * @return player start y coordinate
+     * Restituisce coordinata y iniziale del giocatore.
+     * @return coordinata y iniziale del giocatore
      */
     public double getStartY() {
         return startY;
     }
 
     /**
-     * @return immutable list of configured exits.
+     * Restituisce elenco non modificabile delle uscite.
+     * @return elenco non modificabile delle uscite
      */
     public List<LevelExit> getExits() {
         return Collections.unmodifiableList(exits);
     }
 
     /**
-     * Returns the first exit matching the supplied id.
+     * Cerca un'uscita tramite il suo identificativo.
      *
-     * @param id exit identifier
-     * @return matching exit
+     * @param id identificativo logico dell’oggetto
+     * @return cerca un'uscita tramite il suo identificativo
      */
     public Optional<LevelExit> findExitById(String id) {
         return exits.stream().filter(exit -> exit.getId().equals(id)).findFirst();
     }
 
     /**
-     * Legacy compatibility accessor used by older single-exit transitions.
-     *
-     * @return legacy exit bounds if available, otherwise {@code null}
-     */
-    public Rectangle2D.Double getExitBounds() {
-        return legacyExitBounds;
-    }
-
-    /**
-     * @return level background image
-     */
-    public BufferedImage getBackgroundImage() {
-        return backgroundImage;
-    }
-
-    /**
-     * @return {@code true} if the level exit requires a key
-     */
-    public boolean requiresKey() {
-        return requiresLegacyKey;
-    }
-
-    /**
-     * Returns the canonical level identifier used for graph navigation.
-     * Example: {@code level1}.
-     *
-     * @return canonical level id
+     * Restituisce l'identificativo del dungeon a cui appartiene la stanza.
+     * @return l'identificativo del dungeon a cui appartiene la stanza
      */
     public String getLevelId() {
         return "level" + id;
     }
 
     /**
-     * @return {@code true} if the level was already completed
+     * Restituisce true se la stanza è completata.
+     * @return true se la stanza è completata
      */
     public boolean isCompleted() {
         return completed;
     }
 
     /**
-     * Marks the level completed.
+     * Segna la stanza come completata.
      */
     public void markCompleted() {
         completed = true;
     }
 
     /**
-     * @return {@code true} when all enemies have been defeated
+     * Ripristina l'indicatore di completamento della stanza.
+     *
+     * @param restoredCompleted indicatore di completamento della stanza, da ripristinare dal salvataggio
      */
-    public boolean allEnemiesDefeated() {
-        return enemies.stream().allMatch(enemy -> !enemy.isAlive());
+    public void restoreCompleted(boolean restoredCompleted) {
+        completed = restoredCompleted;
     }
 
     /**
-     * @return {@code true} when the level is using the old single-exit completion pattern.
+     * Rimuove gli effetti di combattimento transitori non conservati nel salvataggio.
      */
-    public boolean hasLegacyExits() {
-        return exits.stream().anyMatch(LevelExit::isLegacy);
+    public void clearTransientCombatObjects() {
+        projectiles.clear();
+        fireHazards.clear();
     }
+
 }

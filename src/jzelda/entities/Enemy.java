@@ -5,40 +5,36 @@ import jzelda.entities.behaviors.EnemyBehavior;
 import jzelda.model.GameConfig;
 import jzelda.model.GameModel;
 
-/**
- * Abstract model for enemies. The movement logic is delegated to a Strategy so
- * that different enemy types remain easy to extend. It also keeps directional
- * orientation and a simple melee attack state used by the Reaper implementation.
- */
+/** Base dei nemici: delega l'intelligenza artificiale a EnemyBehavior e conserva attacco e direzione. */
 public abstract class Enemy extends Entity {
     private EnemyBehavior behavior;
     private int contactDamage = 1;
     private long frameClockMs;
 
-    // Orientation and movement state
+    // Direzione e stato del movimento.
     private Direction direction = Direction.DOWN;
     private boolean moving = false;
 
-    // Melee attack state
+    // Stato dell'attacco ravvicinato.
     private boolean attacking = false;
     private long attackClockMs = 0L;
     private boolean attackDamageApplied = false;
     private long attackCooldownMs = 0L;
 
-    // Reaper attack constants (model-side)
+    // Tempi e fotogrammi dell'attacco del Reaper.
     public static final int ATTACK_FRAME_COUNT = 7;
     public static final long ATTACK_FRAME_DURATION_MS = 80L;
     public static final long ATTACK_COOLDOWN_MS = 1000L;
     public static final int ATTACK_IMPACT_FRAME = 3;
 
     /**
-     * Creates an enemy.
+     * Crea un nemico con la strategia indicata.
      *
-     * @param x initial x coordinate
-     * @param y initial y coordinate
-     * @param health starting health
-     * @param spriteKey logical sprite key
-     * @param behavior movement/combat strategy
+     * @param x coordinata orizzontale in pixel del mondo
+     * @param y coordinata verticale in pixel del mondo
+     * @param health salute attuale
+     * @param spriteKey chiave logica dello sprite, senza immagine nel modello
+     * @param behavior strategia delegata all’intelligenza artificiale
      */
     protected Enemy(double x, double y, int health, String spriteKey, EnemyBehavior behavior) {
         super(x, y, 24, 24, health, spriteKey);
@@ -46,30 +42,30 @@ public abstract class Enemy extends Entity {
     }
 
     /**
-     * Runs the strategy update and animation timer.
+     * Aggiorna animazione e strategia del nemico.
      *
-     * @param model game model
-     * @param deltaMs elapsed milliseconds
+     * @param model modello su cui opera il componente
+     * @param deltaMs tempo trascorso in millisecondi
      */
     public void update(GameModel model, long deltaMs) {
         long dt = Math.max(0, deltaMs);
         frameClockMs += dt;
 
-        // advance attack timers and cooldown
+        // Aggiorna il tempo dell'attacco e l'attesa fra due colpi.
         if (attackCooldownMs > 0) {
             attackCooldownMs = Math.max(0, attackCooldownMs - dt);
         }
         if (attacking) {
             attackClockMs += dt;
-            // Attack animation advances here. Damage must be applied by the
-            // behavior at the impact frame using applyMeleeDamageIfNeeded(model),
-            // so we do not mark damage as applied inside the model update.
+            // L'animazione avanza qui; la strategia applica il danno
+            // al fotogramma d'impatto tramite applyMeleeDamageIfNeeded(model).
+            // Il controllo del danno resta quindi nella strategia.
             if (attackClockMs >= ATTACK_FRAME_COUNT * ATTACK_FRAME_DURATION_MS) {
-                // attack animation finished
+                // L'animazione di attacco è terminata.
                 attacking = false;
                 attackClockMs = 0L;
                 attackCooldownMs = ATTACK_COOLDOWN_MS;
-                attackDamageApplied = false; // reset for next attack
+                attackDamageApplied = false; // Prepara il controllo del prossimo attacco.
             }
         }
 
@@ -79,72 +75,101 @@ public abstract class Enemy extends Entity {
     }
 
     /**
-     * @return assigned behavior strategy
-     */
-    public EnemyBehavior getBehavior() {
-        return behavior;
-    }
-
-    /**
-     * Changes behavior at runtime.
-     *
-     * @param behavior replacement strategy
-     */
-    public void setBehavior(EnemyBehavior behavior) {
-        this.behavior = behavior;
-    }
-
-    /**
-     * @return contact damage dealt to the player
+     * Restituisce danno da contatto.
+     * @return danno da contatto
      */
     public int getContactDamage() {
         return contactDamage;
     }
 
     /**
-     * Sets contact damage.
+     * Imposta il danno da contatto.
      *
-     * @param contactDamage damage points
+     * @param contactDamage danno inflitto dal contatto
      */
     public void setContactDamage(int contactDamage) {
         this.contactDamage = Math.max(1, contactDamage);
     }
 
     /**
-     * @return 0/1 animation frame
+     * Restituisce fotogramma di animazione 0 o 1.
+     * @return fotogramma di animazione 0 o 1
      */
     public int getAnimationFrame() {
         return (int) ((frameClockMs / 220) % 2);
     }
 
-    /** Direction accessors used by view and behaviors */
+    /**
+     * Direzione usata dalla vista e dalle strategie.
+     * @return direzione usata dalla vista e dalle strategie
+     */
     public Direction getDirection() {
         return direction;
     }
 
+    /**
+     * Aggiorna direction con il valore ricevuto, rispettando i controlli presenti nel metodo.
+     *
+     * @param direction direzione cardinale dell’operazione
+     */
     public void setDirection(Direction direction) {
         if (direction != null) {
             this.direction = direction;
         }
     }
 
+    /**
+     * Restituisce indicatore di movimento per l’animazione. Non modifica lo stato.
+     * @return valore di moving; il tipo e il chiamante ne precisano l’uso. Non modifica lo stato
+     */
     public boolean isMoving() {
         return moving;
     }
 
+    /**
+     * Aggiorna moving con il valore ricevuto, rispettando i controlli presenti nel metodo.
+     *
+     * @param moving indicatore di movimento per l’animazione
+     */
     public void setMoving(boolean moving) {
         this.moving = moving;
     }
 
-    /** Attack state accessors */
+    /**
+     * Restituisce true se il nemico può essere colpito nello stato corrente.
+     * @return true se il nemico può essere colpito nello stato corrente
+     */
+    public boolean isTargetable() {
+        return isAlive();
+    }
+
+    /**
+     * Restituisce true se il nemico blocca il movimento del giocatore.
+     * @return true se il nemico blocca il movimento del giocatore
+     */
+    public boolean blocksMovement() {
+        return isAlive();
+    }
+
+    /**
+     * Dati dell'attacco ravvicinato.
+     * @return dati dell'attacco ravvicinato
+     */
     public boolean isAttacking() {
         return attacking;
     }
 
+    /**
+     * Restituisce flag che impedisce un secondo controllo danno nello stesso attacco. Non modifica lo stato.
+     * @return valore di attack damage applied; il tipo e il chiamante ne precisano l’uso. Non modifica lo stato
+     */
     public boolean isAttackDamageApplied() {
         return attackDamageApplied;
     }
 
+    /**
+     * Avvia un attacco solo se non è già in corso e il cooldown è terminato; azzera il tempo dell’animazione e il flag del controllo danno.
+     */
     public void startAttack() {
         if (attacking || attackCooldownMs > 0) {
             return;
@@ -154,6 +179,10 @@ public abstract class Enemy extends Entity {
         this.attackDamageApplied = false;
     }
 
+    /**
+     * Converte il tempo dell’attacco in uno dei sette fotogrammi, limitandolo all’ultimo. Fuori dall’attacco restituisce zero.
+     * @return converte il tempo dell’attacco in uno dei sette fotogrammi, limitandolo all’ultimo. Fuori dall’attacco restituisce zero
+     */
     public int getAttackFrame() {
         if (!attacking) {
             return 0;
@@ -161,11 +190,42 @@ public abstract class Enemy extends Entity {
         return (int) Math.min(ATTACK_FRAME_COUNT - 1, attackClockMs / ATTACK_FRAME_DURATION_MS);
     }
 
+    /**
+     * Restituisce attesa residua prima del prossimo attacco, in millisecondi. Non modifica lo stato.
+     * @return valore di attack cooldown ms; il tipo e il chiamante ne precisano l’uso. Non modifica lo stato
+     */
     public long getAttackCooldownMs() {
         return attackCooldownMs;
     }
 
-    /** Returns the melee attack rectangle one tile in front of the enemy */
+    /**
+     * Ripristina il nemico; le animazioni transitorie ripartono dallo stato fermo.
+     *
+     * @param x coordinata orizzontale in pixel del mondo
+     * @param y coordinata verticale in pixel del mondo
+     * @param health salute attuale
+     * @param restoredDirection direzione cardinale dell’operazione, da ripristinare dal salvataggio
+     * @throws IllegalArgumentException se i dati non rispettano il contratto o l’operazione delegata non riesce
+     */
+    public void restorePersistentState(double x, double y, int health, Direction restoredDirection) {
+        if (!Double.isFinite(x) || !Double.isFinite(y) || health < 0 || restoredDirection == null
+                || restoredDirection == Direction.NONE) {
+            throw new IllegalArgumentException("Stato persistente nemico non valido");
+        }
+        setPosition(x, y);
+        setHealth(health);
+        direction = restoredDirection;
+        moving = false;
+        attacking = false;
+        attackClockMs = 0L;
+        attackDamageApplied = false;
+        attackCooldownMs = 0L;
+    }
+
+    /**
+     * Restituisce l'area dell'attacco davanti al nemico.
+     * @return l'area dell'attacco davanti al nemico
+     */
     public Rectangle2D.Double getMeleeAttackBounds() {
         Rectangle2D.Double body = getCollisionBounds();
         double tx = body.x;
@@ -199,7 +259,12 @@ public abstract class Enemy extends Entity {
         return new Rectangle2D.Double(tx, ty, tw, th);
     }
 
-    /** When a reaper attack impact frame is reached, behavior calls this to apply damage once */
+    /**
+     * Applica al massimo una volta il danno del fotogramma d'impatto.
+     *
+     * @param model modello su cui opera il componente
+     * @return applica al massimo una volta il danno del fotogramma d'impatto
+     */
     public boolean applyMeleeDamageIfNeeded(GameModel model) {
         if (attackDamageApplied) {
             return false;
@@ -210,7 +275,7 @@ public abstract class Enemy extends Entity {
             attackDamageApplied = true;
             return true;
         }
-        attackDamageApplied = true; // mark as checked even if missed
+        attackDamageApplied = true; // Segna il controllo come eseguito anche quando il colpo manca il bersaglio.
         return false;
     }
 }

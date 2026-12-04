@@ -2,19 +2,24 @@ package jzelda.items;
 
 import jzelda.model.GameModel;
 
-/**
- * Restores health when collected or bought.
- */
+/** Ripristina la salute quando viene raccolto o acquistato. */
 public class HealingItem extends Item {
-    /** Creates a healing item. */
+    /**
+     * Crea il cuore curativo.
+     */
     public HealingItem() {
-        super("healing", "Cuore curativo", "Ripristina 2 punti salute", 5, "item_heal");
+        super("healing", "Cuore curativo", "item_heal");
     }
 
+    /**
+     * Applica al giocatore l’effetto di HealingItem e aggiorna inventario ed eventuale audio secondo la regola dell’oggetto. Viene richiamato alla raccolta o all’acquisto.
+     *
+     * @param model modello su cui opera il componente
+     */
     @Override
     public void apply(GameModel model) {
         model.getPlayer().heal(2);
         model.addEffect("+salute", model.getPlayer().getX(), model.getPlayer().getY());
-        model.getFacade().audio().playEffect("hit.wav");
+        model.getServices().audio().playEffect("hit.wav");
     }
 }

@@ -1,29 +1,9 @@
 package jzelda.levels;
 
-import java.util.HashMap;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Optional;
-import java.util.stream.Collectors;
+import java.util.*;
 import jzelda.entities.Direction;
 
-/**
- * Spatial topology of a dungeon represented as a fixed matrix.
- *
- * <p>
- * The matrix describes room ids placed in map coordinates (row/column). Cell
- * values can be {@code null} to represent no existing room.
- * </p>
- *
- * <p>
- * This structure separates:
- * <ul>
- * <li>topology (which rooms exist and their positions)</li>
- * <li>door rules (defined by {@link LevelExit})</li>
- * </ul>
- * </p>
- */
+/** Topologia del dungeon: una matrice di stanze con celle null dove non esiste una stanza. */
 public final class DungeonLayout {
     private static final String GRID_PREFIX = "cell.";
     private final String dungeonId;
@@ -48,17 +28,22 @@ public final class DungeonLayout {
         this.roomPositions = buildRoomPositions(roomIds);
     }
 
-    /** Creates a layout from a raw matrix and metadata. */
+    /**
+     * Crea la griglia dalle stanze e dalle coordinate iniziali.
+     *
+     * @param dungeonId identificativo del dungeon
+     * @param roomIds matrice o insieme degli identificativi delle stanze
+     * @param rows numero di righe della matrice
+     * @param columns numero di colonne della matrice
+     * @param startRow riga della stanza iniziale
+     * @param startColumn colonna della stanza iniziale
+     * @return crea la griglia dalle stanze e dalle coordinate iniziali
+     */
     public static DungeonLayout of(String dungeonId, String[][] roomIds, int rows, int columns, int startRow, int startColumn) {
         return new DungeonLayout(dungeonId, roomIds, rows, columns, startRow, startColumn);
     }
 
-    /**
-     * Builds a position map for efficient room-id lookup.
-     *
-     * @param matrix room matrix
-     * @return room position map
-     */
+    /** Associa ogni identificativo alle sue coordinate per velocizzare la ricerca. */
     private static Map<String, RoomPosition> buildRoomPositions(String[][] matrix) {
         Map<String, RoomPosition> map = new HashMap<>();
         for (int r = 0; r < matrix.length; r++) {
@@ -72,58 +57,96 @@ public final class DungeonLayout {
         return map;
     }
 
-    /** @return dungeon logical identifier (e.g. {@code level1}) */
+    /**
+     * Restituisce identificativo del dungeon.
+     * @return identificativo del dungeon
+     */
     public String getDungeonId() {
         return dungeonId;
     }
 
-    /** @return grid rows */
+    /**
+     * Restituisce numero di righe della griglia.
+     * @return numero di righe della griglia
+     */
     public int getRows() {
         return rows;
     }
 
-    /** @return grid columns */
+    /**
+     * Restituisce numero di colonne della griglia.
+     * @return numero di colonne della griglia
+     */
     public int getColumns() {
         return columns;
     }
 
-    /** @return current player room row in the dungeon matrix. */
+    /**
+     * Restituisce riga della stanza corrente.
+     * @return riga della stanza corrente
+     */
     public int getCurrentRow() {
         return currentRow;
     }
 
-    /** @return current player room column in the dungeon matrix. */
+    /**
+     * Restituisce colonna della stanza corrente.
+     * @return colonna della stanza corrente
+     */
     public int getCurrentColumn() {
         return currentColumn;
     }
 
-    /** @return configured starting room row. */
+    /**
+     * Restituisce riga iniziale configurata.
+     * @return riga iniziale configurata
+     */
     public int getStartRow() {
         return startRow;
     }
 
-    /** @return configured starting room column. */
+    /**
+     * Restituisce colonna iniziale configurata.
+     * @return colonna iniziale configurata
+     */
     public int getStartColumn() {
         return startColumn;
     }
 
-    /** @return current room id from matrix coordinates. */
+    /**
+     * Restituisce identificativo della stanza corrente.
+     * @return identificativo della stanza corrente
+     */
     public String getCurrentRoomId() {
         return roomIds[currentRow][currentColumn];
     }
 
-    /** Resets current position to start cell. */
+    /**
+     * Riporta le coordinate alla stanza iniziale.
+     */
     public void reset() {
         currentRow = startRow;
         currentColumn = startColumn;
     }
 
-    /** Returns true when coordinates point to a declared room. */
+    /**
+     * Controlla che le coordinate corrispondano a una stanza esistente.
+     *
+     * @param row indice della riga, a partire da zero
+     * @param column indice della colonna, a partire da zero
+     * @return controlla che le coordinate corrispondano a una stanza esistente
+     */
     public boolean hasRoom(int row, int column) {
         return isInsideBounds(row, column) && roomIds[row][column] != null;
     }
 
-    /** Returns the room id at coordinates, if present. */
+    /**
+     * Restituisce la stanza alle coordinate indicate, se esiste.
+     *
+     * @param row indice della riga, a partire da zero
+     * @param column indice della colonna, a partire da zero
+     * @return la stanza alle coordinate indicate, se esiste
+     */
     public Optional<String> getRoomId(int row, int column) {
         if (!isInsideBounds(row, column)) {
             return Optional.empty();
@@ -131,7 +154,12 @@ public final class DungeonLayout {
         return Optional.ofNullable(roomIds[row][column]);
     }
 
-    /** Returns the adjacent room id in the given direction, if present. */
+    /**
+     * Restituisce la stanza adiacente nella direzione indicata, se esiste.
+     *
+     * @param direction direzione cardinale dell’operazione
+     * @return la stanza adiacente nella direzione indicata, se esiste
+     */
     public Optional<String> getAdjacentRoom(Direction direction) {
         int nextRow = currentRow + deltaRow(direction);
         int nextColumn = currentColumn + deltaColumn(direction);
@@ -139,8 +167,12 @@ public final class DungeonLayout {
     }
 
     /**
-     * Returns the room id adjacent to the given matrix position, if present.
-     * This method is structural and does NOT change the internal current position.
+     * Cerca la stanza adiacente alle coordinate indicate senza spostare la posizione corrente.
+     *
+     * @param row indice della riga, a partire da zero
+     * @param column indice della colonna, a partire da zero
+     * @param direction direzione cardinale dell’operazione
+     * @return cerca la stanza adiacente alle coordinate indicate senza spostare la posizione corrente
      */
     public Optional<String> getAdjacentRoom(int row, int column, Direction direction) {
         int nextRow = row + deltaRow(direction);
@@ -148,21 +180,12 @@ public final class DungeonLayout {
         return getRoomId(nextRow, nextColumn);
     }
 
-    /** Returns true when movement is within bounds and target room exists. */
-    public boolean canMove(Direction direction) {
-        return getAdjacentRoom(direction).isPresent();
-    }
-
     /**
-     * Moves current position one cell in the given direction. No validation is
-     * performed here.
+     * Restituisce coordinate della stanza, se dichiarata nel dungeon.
+     *
+     * @param roomId identificativo della stanza
+     * @return coordinate della stanza, se dichiarata nel dungeon
      */
-    public void move(Direction direction) {
-        currentRow += deltaRow(direction);
-        currentColumn += deltaColumn(direction);
-    }
-
-    /** @return row/col for room id if declared in this dungeon, else empty. */
     public Optional<RoomPosition> findRoom(String roomId) {
         if (roomId == null) {
             return Optional.empty();
@@ -170,7 +193,7 @@ public final class DungeonLayout {
         return Optional.ofNullable(roomPositions.get(roomId));
     }
 
-    /** Ensures matrix is 0..rows and 0..columns bounds check. */
+    /** Controlla i limiti di righe e colonne. */
     private boolean isInsideBounds(int row, int column) {
         return row >= 0 && row < rows && column >= 0 && column < columns;
     }
@@ -198,10 +221,11 @@ public final class DungeonLayout {
     }
 
     /**
-     * Parses room position from LevelExit-style keys (e.g. {@code cell.0.1}).
+     * Legge riga e colonna da una chiave come cell.0.1.
      *
-     * @param propertyName key
-     * @return parsed grid key in "row.col" format
+     * @param propertyName nome della proprietà richiesta
+     * @return legge riga e colonna da una chiave come cell.0.1
+     * @throws IllegalStateException se i dati non rispettano il contratto o l’operazione delegata non riesce
      */
     public static String[] parseCellCoordinates(String propertyName) {
         String tail = propertyName.substring(GRID_PREFIX.length());
@@ -212,12 +236,20 @@ public final class DungeonLayout {
         return new String[] { parts[0].trim().toLowerCase(Locale.ROOT), parts[1].trim().toLowerCase(Locale.ROOT) };
     }
 
-    /** @return list of IDs currently declared in layout (helpful for validation). */
+    /**
+     * Restituisce identificativi delle stanze dichiarate.
+     * @return identificativi delle stanze dichiarate
+     */
     public java.util.Set<String> declaredRooms() {
-        return roomPositions.keySet().stream().collect(Collectors.toSet());
+        return Collections.unmodifiableSet(new HashSet<>(roomPositions.keySet()));
     }
 
-    /** Moves current coordinates to a room by id. Returns false if room missing. */
+    /**
+     * Seleziona una stanza tramite identificativo; restituisce false se non esiste.
+     *
+     * @param roomId identificativo della stanza
+     * @return seleziona una stanza tramite identificativo; restituisce false se non esiste
+     */
     public boolean moveTo(String roomId) {
         RoomPosition position = roomPositions.get(roomId);
         if (position == null) {

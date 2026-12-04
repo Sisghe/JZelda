@@ -6,11 +6,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import jzelda.model.GameConfig;
 
-/**
- * Player model object. It stores combat stats, inventory, animation counters,
- * equipped weapon state and temporary status effects. Input and rendering are
- * handled elsewhere.
- */
+/** Conserva salute, vite, inventario, equipaggiamento e contatori del giocatore. */
 public class Player extends Entity {
     private static final int BASE_SPEED = 4;
     private static final int UNARMED_ATTACK_REACH = 18;
@@ -38,19 +34,19 @@ public class Player extends Entity {
     private static final int COLLISION_BOTTOM_INSET = 0;
 
     /**
-     * Creates a player at the given position.
+     * Crea il giocatore nella posizione indicata.
      *
-     * @param x initial x coordinate
-     * @param y initial y coordinate
+     * @param x coordinata orizzontale in pixel del mondo
+     * @param y coordinata verticale in pixel del mondo
      */
     public Player(double x, double y) {
         super(x, y, 24, 24, 6, "player");
     }
 
     /**
-     * Advances cooldowns and animation timers.
+     * Aggiorna i tempi di attesa, i potenziamenti e l'animazione.
      *
-     * @param deltaMs elapsed milliseconds since the last update
+     * @param deltaMs tempo trascorso in millisecondi
      */
     public void updateTimers(long deltaMs) {
         attackCooldownMs = Math.max(0, attackCooldownMs - deltaMs);
@@ -59,23 +55,38 @@ public class Player extends Entity {
         frameClockMs += Math.max(0, deltaMs);
     }
 
-    /** Restores all health points and clears temporary damage immunity. */
+    /**
+     * Le cure non superano la salute massima del giocatore.
+     *
+     * @param amount quantità da applicare
+     */
+    @Override
+    public void heal(int amount) {
+        if (amount > 0) {
+            setHealth((int) Math.min((long) maxHealth, (long) getHealth() + amount));
+        }
+    }
+
+    /**
+     * Ripristina tutta la salute e azzera l'invulnerabilità temporanea.
+     */
     public void restoreFullHealth() {
         setHealth(maxHealth);
         invulnerableMs = 0;
     }
 
     /**
-     * @return maximum health points
+     * Restituisce salute massima.
+     * @return salute massima
      */
     public int getMaxHealth() {
         return maxHealth;
     }
 
     /**
-     * Increases maximum health and heals the player by the same amount.
+     * Aumenta la salute massima e cura della stessa quantità.
      *
-     * @param amount health increment
+     * @param amount quantità da applicare
      */
     public void increaseMaxHealth(int amount) {
         if (amount > 0) {
@@ -85,37 +96,32 @@ public class Player extends Entity {
     }
 
     /**
-     * @return remaining lives for the current run
+     * Restituisce vite rimaste nella partita.
+     * @return vite rimaste nella partita
      */
     public int getLives() {
         return lives;
     }
 
     /**
-     * Sets the number of lives.
-     *
-     * @param lives new life count
+     * Consuma una vita quando il giocatore muore.
      */
-    public void setLives(int lives) {
-        this.lives = Math.max(0, lives);
-    }
-
-    /** Decrements life count when the player dies. */
     public void loseLife() {
         lives = Math.max(0, lives - 1);
     }
 
     /**
-     * @return current rupee balance
+     * Restituisce rupie possedute.
+     * @return rupie possedute
      */
     public int getRupees() {
         return rupees;
     }
 
     /**
-     * Adds rupees to the balance.
+     * Aggiunge rupie al saldo.
      *
-     * @param amount amount to add
+     * @param amount quantità da applicare
      */
     public void addRupees(int amount) {
         if (amount > 0) {
@@ -124,30 +130,31 @@ public class Player extends Entity {
     }
 
     /**
-     * Spends rupees if the player can afford the cost.
+     * Spende le rupie solo se il prezzo è valido e il saldo è sufficiente.
      *
-     * @param amount amount to spend
-     * @return {@code true} when the transaction succeeded
+     * @param amount quantità da applicare
+     * @return spende le rupie solo se il prezzo è valido e il saldo è sufficiente
      */
     public boolean spendRupees(int amount) {
-        if (amount <= rupees) {
-            rupees -= Math.max(0, amount);
+        if (amount >= 0 && amount <= rupees) {
+            rupees -= amount;
             return true;
         }
         return false;
     }
 
     /**
-     * @return current movement and attack direction
+     * Restituisce direzione di movimento e attacco.
+     * @return direzione di movimento e attacco
      */
     public Direction getDirection() {
         return direction;
     }
 
     /**
-     * Updates current direction, ignoring {@link Direction#NONE}.
+     * Cambia la direzione ignorando Direction.NONE.
      *
-     * @param direction new direction
+     * @param direction direzione cardinale dell’operazione
      */
     public void setDirection(Direction direction) {
         if (direction != null && direction != Direction.NONE) {
@@ -155,68 +162,64 @@ public class Player extends Entity {
         }
     }
 
-    /** Returns the short interaction area immediately in front of the player. */
+    /**
+     * Restituisce la breve area di interazione davanti al giocatore.
+     * @return la breve area di interazione davanti al giocatore
+     */
     public Rectangle2D.Double getInteractionBounds() {
-        Rectangle2D.Double body = getCollisionBounds();
-        if (direction == Direction.UP) {
-            return new Rectangle2D.Double(body.x, body.y - 8, body.width, 8);
-        }
-        if (direction == Direction.DOWN) {
-            return new Rectangle2D.Double(body.x, body.getMaxY(), body.width, 8);
-        }
-        if (direction == Direction.LEFT) {
-            return new Rectangle2D.Double(body.x - 8, body.y, 8, body.height);
-        }
-        if (direction == Direction.RIGHT) {
-            return new Rectangle2D.Double(body.getMaxX(), body.y, 8, body.height);
-        }
-        return body;
+        return forwardBounds(8);
     }
 
     /**
-     * @return current speed after temporary boosts
+     * Restituisce velocità corrente, incluso l'eventuale potenziamento.
+     * @return velocità corrente, incluso l'eventuale potenziamento
      */
     public int getSpeed() {
         return speedBoostMs > 0 ? BASE_SPEED + 2 : BASE_SPEED;
     }
 
     /**
-     * @return {@code true} if the player may launch another attack
+     * Restituisce true se il giocatore può iniziare un altro attacco.
+     * @return true se il giocatore può iniziare un altro attacco
      */
     public boolean canAttack() {
         return attackCooldownMs <= 0;
     }
 
-    /** Starts the attack cooldown. */
+    /**
+     * Avvia il tempo di attesa fra due attacchi.
+     */
     public void resetAttackCooldown() {
         attackCooldownMs = 280;
     }
 
     /**
-     * @return {@code true} if the player is temporarily immune to damage
+     * Restituisce true se il giocatore è temporaneamente immune ai danni.
+     * @return true se il giocatore è temporaneamente immune ai danni
      */
     public boolean isInvulnerable() {
         return invulnerableMs > 0;
     }
 
     /**
-     * Grants short damage immunity.
+     * Concede invulnerabilità per la durata indicata in millisecondi.
      *
-     * @param durationMs duration in milliseconds
+     * @param durationMs durata in millisecondi
      */
     public void grantInvulnerability(long durationMs) {
         invulnerableMs = Math.max(invulnerableMs, durationMs);
     }
 
-    /** @return {@code true} if the permanent shield still has blocks remaining */
+    /**
+     * Restituisce true se lo scudo può ancora parare.
+     * @return true se lo scudo può ancora parare
+     */
     public boolean hasShield() {
         return shieldBlocksRemaining > 0;
     }
 
     /**
-     * Activates the shield effect.
-     *
-     * @param durationMs duration in milliseconds
+     * Equipaggia lo scudo con tre parate disponibili.
      */
     public void equipShield() {
         if (shieldBlocksRemaining <= 0) {
@@ -224,7 +227,12 @@ public class Player extends Entity {
         }
     }
 
-    /** Consumes one shield block when the threat is directly in front. */
+    /**
+     * Consuma una parata se il colpo arriva frontalmente.
+     *
+     * @param sourceDirection lato da cui arriva il danno; null per danno senza direzione
+     * @return consuma una parata se il colpo arriva frontalmente
+     */
     public boolean parryHit(Direction sourceDirection) {
         if (!hasShield() || sourceDirection == null || sourceDirection != direction) {
             return false;
@@ -234,59 +242,67 @@ public class Player extends Entity {
     }
 
     /**
-     * Activates a temporary speed boost.
+     * Attiva un aumento temporaneo della velocità.
      *
-     * @param durationMs duration in milliseconds
+     * @param durationMs durata in millisecondi
      */
     public void activateSpeedBoost(long durationMs) {
         speedBoostMs = Math.max(speedBoostMs, durationMs);
     }
 
     /**
-     * Equips the sword permanently for the current run.
+     * Equipaggia la spada per tutta la partita.
      */
     public void equipSword() {
         swordEquipped = true;
     }
 
     /**
-     * @return {@code true} when the sword has been found and equipped
+     * Restituisce true se la spada è equipaggiata.
+     * @return true se la spada è equipaggiata
      */
     public boolean hasSwordEquipped() {
         return swordEquipped;
     }
 
     /**
-     * @return attack damage based on the currently equipped weapon
+     * Restituisce danno dell'arma attualmente equipaggiata.
+     * @return danno dell'arma attualmente equipaggiata
      */
     public int getAttackDamage() {
         return swordEquipped ? SWORD_ATTACK_DAMAGE : UNARMED_ATTACK_DAMAGE;
     }
 
     /**
-     * Adds an inventory item count.
+     * Aggiunge la quantità indicata all'inventario.
      *
-     * @param key inventory key
-     * @param amount amount to add
+     * @param key chiave logica del dato richiesto
+     * @param amount quantità da applicare
      */
     public void addInventory(String key, int amount) {
-        inventory.merge(key, amount, Integer::sum);
+        if (key != null && !key.trim().isEmpty() && amount > 0) {
+            inventory.merge(key.trim(), amount, Integer::sum);
+        }
     }
 
     /**
-     * Consumes an inventory item count.
+     * Consuma oggetti dall'inventario solo se la quantità è disponibile.
      *
-     * @param key inventory key
-     * @param amount amount to consume
-     * @return {@code true} when enough items were available
+     * @param key chiave logica del dato richiesto
+     * @param amount quantità da applicare
+     * @return consuma oggetti dall'inventario solo se la quantità è disponibile
      */
     public boolean consumeInventory(String key, int amount) {
-        int current = inventory.getOrDefault(key, 0);
+        if (key == null || key.trim().isEmpty() || amount <= 0) {
+            return false;
+        }
+        String normalizedKey = key.trim();
+        int current = inventory.getOrDefault(normalizedKey, 0);
         if (current >= amount) {
             if (current == amount) {
-                inventory.remove(key);
+                inventory.remove(normalizedKey);
             } else {
-                inventory.put(key, current - amount);
+                inventory.put(normalizedKey, current - amount);
             }
             return true;
         }
@@ -294,21 +310,112 @@ public class Player extends Entity {
     }
 
     /**
-     * @return immutable inventory view
+     * Restituisce copia non modificabile dell'inventario.
+     * @return copia non modificabile dell'inventario
      */
     public Map<String, Integer> getInventory() {
-        return Collections.unmodifiableMap(inventory);
+        return Collections.unmodifiableMap(new LinkedHashMap<>(inventory));
     }
 
     /**
-     * @return 0/1 animation frame derived from elapsed time
+     * Restituisce parate dello scudo ancora disponibili. Non modifica lo stato.
+     * @return valore di shield blocks remaining; il tipo e il chiamante ne precisano l’uso. Non modifica lo stato
+     */
+    public int getShieldBlocksRemaining() {
+        return shieldBlocksRemaining;
+    }
+
+    /**
+     * Restituisce durata residua del potenziamento di velocità. Non modifica lo stato.
+     * @return valore di speed boost ms; il tipo e il chiamante ne precisano l’uso. Non modifica lo stato
+     */
+    public long getSpeedBoostMs() {
+        return speedBoostMs;
+    }
+
+    /**
+     * Restituisce durata residua dell’immunità ai danni. Non modifica lo stato.
+     * @return valore di invulnerable ms; il tipo e il chiamante ne precisano l’uso. Non modifica lo stato
+     */
+    public long getInvulnerableMs() {
+        return invulnerableMs;
+    }
+
+    /**
+     * Restituisce attesa residua prima del prossimo attacco, in millisecondi. Non modifica lo stato.
+     * @return valore di attack cooldown ms; il tipo e il chiamante ne precisano l’uso. Non modifica lo stato
+     */
+    public long getAttackCooldownMs() {
+        return attackCooldownMs;
+    }
+
+    /**
+     * Restituisce tempo dell’animazione ordinaria in millisecondi. Non modifica lo stato.
+     * @return valore di frame clock ms; il tipo e il chiamante ne precisano l’uso. Non modifica lo stato
+     */
+    public long getFrameClockMs() {
+        return frameClockMs;
+    }
+
+    /**
+     * Ripristina lo stato del giocatore senza applicare di nuovo gli effetti degli oggetti.
+     *
+     * @param health salute attuale
+     * @param restoredMaxHealth salute massima raggiunta, da ripristinare dal salvataggio
+     * @param restoredLives vite residue, da ripristinare dal salvataggio
+     * @param restoredRupees saldo del giocatore o elenco dei pickup di rupie, secondo il tipo dichiarato, da ripristinare dal salvataggio
+     * @param restoredDirection direzione cardinale dell’operazione, da ripristinare dal salvataggio
+     * @param restoredSwordEquipped indicatore della spada equipaggiata, da ripristinare dal salvataggio
+     * @param restoredShieldBlocks parate dello scudo ancora disponibili, da ripristinare dal salvataggio
+     * @param restoredSpeedBoostMs durata residua del potenziamento di velocità, da ripristinare dal salvataggio
+     * @param restoredInvulnerableMs durata residua dell’immunità ai danni, da ripristinare dal salvataggio
+     * @param restoredAttackCooldownMs attesa residua prima del prossimo attacco, in millisecondi, da ripristinare dal salvataggio
+     * @param restoredFrameClockMs tempo dell’animazione ordinaria in millisecondi, da ripristinare dal salvataggio
+     * @param restoredInventory quantità degli oggetti posseduti, indicizzate per identificativo, da ripristinare dal salvataggio
+     * @throws IllegalArgumentException se i dati non rispettano il contratto o l’operazione delegata non riesce
+     */
+    public void restorePersistentState(int health, int restoredMaxHealth, int restoredLives, int restoredRupees,
+            Direction restoredDirection, boolean restoredSwordEquipped, int restoredShieldBlocks,
+            long restoredSpeedBoostMs, long restoredInvulnerableMs, long restoredAttackCooldownMs,
+            long restoredFrameClockMs, Map<String, Integer> restoredInventory) {
+        if (restoredMaxHealth < 1 || health < 0 || health > restoredMaxHealth || restoredLives < 0
+                || restoredRupees < 0 || restoredDirection == null || restoredDirection == Direction.NONE
+                || restoredShieldBlocks < 0 || restoredSpeedBoostMs < 0 || restoredInvulnerableMs < 0
+                || restoredAttackCooldownMs < 0 || restoredFrameClockMs < 0 || restoredInventory == null) {
+            throw new IllegalArgumentException("Stato persistente player non valido");
+        }
+        for (Map.Entry<String, Integer> entry : restoredInventory.entrySet()) {
+            if (entry.getKey() == null || entry.getKey().trim().isEmpty() || entry.getValue() == null
+                    || entry.getValue() <= 0) {
+                throw new IllegalArgumentException("Inventario persistente non valido");
+            }
+        }
+        maxHealth = restoredMaxHealth;
+        setHealth(health);
+        lives = restoredLives;
+        rupees = restoredRupees;
+        direction = restoredDirection;
+        swordEquipped = restoredSwordEquipped;
+        shieldBlocksRemaining = restoredShieldBlocks;
+        speedBoostMs = restoredSpeedBoostMs;
+        invulnerableMs = restoredInvulnerableMs;
+        attackCooldownMs = restoredAttackCooldownMs;
+        frameClockMs = restoredFrameClockMs;
+        inventory.clear();
+        inventory.putAll(restoredInventory);
+    }
+
+    /**
+     * Restituisce fotogramma 0 o 1 calcolato dal tempo trascorso.
+     * @return fotogramma 0 o 1 calcolato dal tempo trascorso
      */
     public int getAnimationFrame() {
         return (int) ((frameClockMs / 180) % 2);
     }
 
     /**
-     * {@inheritDoc}
+     * Restituisce valore di collision bounds; il tipo e il chiamante ne precisano l’uso. Non modifica lo stato.
+     * @return valore di collision bounds; il tipo e il chiamante ne precisano l’uso. Non modifica lo stato
      */
     @Override
     public Rectangle2D.Double getCollisionBounds() {
@@ -320,10 +427,16 @@ public class Player extends Entity {
     }
 
     /**
-     * @return rectangle representing the current attack area
+     * Restituisce rettangolo occupato dall'attacco corrente.
+     * @return rettangolo occupato dall'attacco corrente
      */
     public Rectangle2D.Double getAttackBounds() {
         int reach = swordEquipped ? SWORD_ATTACK_REACH : UNARMED_ATTACK_REACH;
+        return forwardBounds(reach);
+    }
+
+    /** Calcola una fascia davanti alla hitbox; la portata distingue interazione e attacco. */
+    private Rectangle2D.Double forwardBounds(int reach) {
         Rectangle2D.Double body = getCollisionBounds();
         if (direction == Direction.UP) {
             return new Rectangle2D.Double(body.x, body.y - reach, body.width, reach);

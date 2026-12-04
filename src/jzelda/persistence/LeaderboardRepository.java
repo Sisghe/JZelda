@@ -2,21 +2,18 @@ package jzelda.persistence;
 
 import java.util.List;
 
-/**
- * DAO abstraction for leaderboard persistence.
- */
+/** Interfaccia del repository della classifica. */
 public interface LeaderboardRepository {
     /**
-     * Loads all score entries.
-     *
-     * @return score entries
+     * Carica tutte le voci della classifica.
+     * @return carica tutte le voci della classifica
      */
     List<ScoreEntry> loadEntries();
 
     /**
-     * Saves score entries.
+     * Salva le voci della classifica.
      *
-     * @param entries entries to persist
+     * @param entries risultati della classifica da conservare
      */
     void saveEntries(List<ScoreEntry> entries);
 }

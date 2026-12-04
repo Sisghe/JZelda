@@ -2,33 +2,30 @@ package jzelda.view;
 
 import java.awt.Color;
 
-/**
- * Original color palette inspired by retro hardware limitations without copying
- * protected game assets.
- */
+/** Colori usati dall'interfaccia in stile retrò. */
 public final class RetroPalette {
-    /** Background ink. */
+    /** Colore dello sfondo. */
     public static final Color INK = new Color(18, 18, 28);
-    /** HUD background. */
+    /** Sfondo dell'HUD. */
     public static final Color HUD = new Color(38, 43, 55);
-    /** Floor color. */
+    /** Colore del pavimento. */
     public static final Color FLOOR = new Color(86, 126, 83);
-    /** Wall color. */
+    /** Colore dei muri. */
     public static final Color WALL = new Color(54, 68, 89);
-    /** Accent yellow. */
+    /** Giallo di evidenziazione. */
     public static final Color GOLD = new Color(238, 196, 66);
-    /** Text color. */
+    /** Colore del testo. */
     public static final Color TEXT = new Color(238, 232, 208);
-    /** Damage/heart color. */
+    /** Colore di danni e cuori. */
     public static final Color RED = new Color(211, 71, 74);
-    /** Rupee color. */
+    /** Colore delle rupie. */
     public static final Color GREEN = new Color(78, 190, 110);
-    /** Blue accent. */
+    /** Blu di evidenziazione. */
     public static final Color BLUE = new Color(85, 159, 205);
-    /** Shadow color. */
+    /** Colore delle ombre. */
     public static final Color SHADOW = new Color(0, 0, 0, 120);
 
     private RetroPalette() {
-        // Constants only.
+        // La classe contiene soltanto costanti.
     }
 }

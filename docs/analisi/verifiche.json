@@ -1,0 +1,33 @@
+{
+  "application": {
+    "packages": 15,
+    "files": 87,
+    "classes": 88,
+    "interfaces": 7,
+    "methods": 689,
+    "constructors": 65,
+    "lines": 10981,
+    "external_dependencies": 0
+  },
+  "test_files": 2,
+  "documented_declarations": 767,
+  "documentation_coverage": "completa per dichiarazioni esplicite",
+  "javadoc_types": 95,
+  "uml_pages": 116,
+  "mvc_direct_gui_imports": [],
+  "visual_comparison": {
+    "AVATAR.png": true,
+    "GAME_OVER.png": true,
+    "LEADERBOARD.png": true,
+    "MENU.png": true,
+    "PAUSED.png": true,
+    "PLAYING.png": true,
+    "PROFILE.png": true,
+    "RUN_SELECT.png": true,
+    "VICTORY.png": true
+  },
+  "original_resource_files_preserved": 181,
+  "source_lines_without_comments_before": 7084,
+  "source_lines_without_comments_after": 7022,
+  "note": "Conteggi, hash, copertura e PNG verificati automaticamente. Non certifica una partita manuale completa o ascolto audio."
+}

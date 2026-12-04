@@ -2,20 +2,25 @@ package jzelda.items;
 
 import jzelda.model.GameModel;
 
-/**
- * Activates a timed shield that halves incoming damage.
- */
+/** Fornisce uno scudo capace di parare tre colpi frontali. */
 public class ShieldItem extends Item {
-    /** Creates a shield item. */
+    /**
+     * Crea l'oggetto scudo.
+     */
     public ShieldItem() {
-        super("shield", "Scudo di legno", "Riduce i danni per 12 secondi", 12, "item_shield");
+        super("shield", "Scudo di legno", "item_shield");
     }
 
+    /**
+     * Applica al giocatore l’effetto di ShieldItem e aggiorna inventario ed eventuale audio secondo la regola dell’oggetto. Viene richiamato alla raccolta o all’acquisto.
+     *
+     * @param model modello su cui opera il componente
+     */
     @Override
     public void apply(GameModel model) {
         model.getPlayer().equipShield();
         model.getPlayer().addInventory("shield", 1);
         model.addEffect("scudo", model.getPlayer().getX(), model.getPlayer().getY());
-        model.getFacade().audio().playEffect("purchase.wav");
+        model.getServices().audio().playEffect("purchase.wav");
     }
 }
